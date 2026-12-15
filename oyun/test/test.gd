@@ -8,7 +8,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0: sen = a[0]
 	if a.size() > 1: cik = a[1]
-	if not sen in ["giris", "olum", "promo", "sec", "gec", "kaybet"]: load("res://betik/savas.gd").tekrar = true
+	if not sen in ["giris", "olum", "promo", "sec", "gec", "kaybet", "tiktok"]: load("res://betik/savas.gd").tekrar = true
 	load("res://betik/savas.gd").baslik = sen == "hikaye"
 	seed(int(a[2]) if a.size() > 2 else 7)
 	load("res://betik/savas.gd").zor = int(OS.get_environment("GE_ZOR"))
@@ -43,7 +43,7 @@ func _process(_d: float) -> void:
 	kare += 1
 	if sen == "tam" and not olsun and o.ui.can < 70: o.ui.can = 70
 	if o.ui.can != son_can: log_can.append("%.1f:%d" % [kare / 60.0, o.ui.can]); son_can = o.ui.can
-	if not sen in ["dene", "kac", "film", "olum", "fischer", "bastan", "promo", "zor", "kaybet"] or o.durum != 5 or not is_instance_valid(o.saldiri): return
+	if not sen in ["dene", "kac", "film", "olum", "fischer", "bastan", "promo", "zor", "kaybet", "tiktok"] or o.durum != 5 or not is_instance_valid(o.saldiri): return
 	if kare % TEPKI: return
 	var s = o.saldiri; var en := -1e9; var yon := Vector2.ZERO
 	for a in 25:      # iki adimli yol: once bir yon, sonra ikinci yon
@@ -170,6 +170,7 @@ func _sen() -> void:
 	if sen == "dene": await _dene(); return
 	if sen == "promo": await _promo(); return
 	if sen == "kaybet": await _kaybet(); return
+	if sen == "tiktok": await _tiktok(); return
 	if sen == "zor": await _zor(); return
 	if OS.has_environment("GE_BASTUR"):
 		o.tur = int(OS.get_environment("GE_BASTUR"))
@@ -237,7 +238,7 @@ func _sonuna() -> void:
 				if o.mittens > 0 and o.ui.tp >= 50.0: await _git(1, 2)
 				else: await _git(2, 0)
 			else: o.ui.secili = 3 if o.ui.yok.size() else 4; await vur(KEY_Z)
-		elif o.durum == 6 and o.son.get("sec", false): await sn(1.5); await cek("bitis"); break
+		elif o.durum == 6 and o.son.get("sec", false): await sn(4.0 if sen == "tiktok" else 1.5); await cek("bitis"); break
 	print("can kaydi: ", log_can); get_tree().quit()
 
 ## dene: GE_SAL="cek,2" saldirisini tek basina oynatir, goruntu alir. GE_YARDIM=1: Engine yardimi acik.
@@ -341,3 +342,48 @@ func _kaybet() -> void:
 		while not o.son.get("sec", false): await get_tree().process_frame
 		await sn(3.0)
 	print("can kaydi: ", log_can); get_tree().quit()
+
+## tiktok: Hard, 1. tur kacar, 2. tur 11 Bishops ile olur -> "See you in the next video" -> Play again ->
+## "Welcome back to Guess the Elo" -> 6. tur yorgunken olur -> Fischer -> Stockfish -> Rook -> 1-0. ISARET satirlari kurgu icin.
+static var asama := 0
+func _isaret(ad: String) -> void: print("ISARET %s %d" % [ad, Engine.get_frames_drawn()])
+func _tiktok() -> void:
+	if asama == 1:
+		asama = 2; _isaret("tekrar_basla")
+		while o.durum != 1: await get_tree().process_frame
+		_isaret("tekrar_menu"); await sn(3.2)
+		o.tur = 6; o.magnus.yorgun = true; o.ui.max_can = o.YORGUN_CAN[6]; o.ui.can = 40; o.ui.can_yumusak = 40.0
+		_izle(); await _sonuna(); return
+	asama = 1; TEPKI = 10; _izle()
+	while o.durum != 8 or o.sec_t < 1.4: await get_tree().process_frame
+	_isaret("zorluk"); await vur(KEY_RIGHT); await sn(0.9); await vur(KEY_LEFT); await sn(0.6); await vur(KEY_Z)
+	while o.durum != 0: await get_tree().process_frame
+	_isaret("giris")
+	while o.durum == 0:
+		if o.giris_metin != "" and o.giris_harf >= o.giris_metin.length(): await sn(0.45); await vur(KEY_Z)
+		await get_tree().process_frame
+	for i in 2:
+		while o.durum != 1:
+			if o.durum == 3 and o.ui.bitti(): await sn(0.9); await vur(KEY_Z)
+			await get_tree().process_frame
+		for k in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]: tus(k, false)
+		_isaret("menu%d" % (i + 1)); await sn(1.1)
+		if i == 0: await _git(1, 1)
+		else: await _git(2, 3)
+		while o.durum != 5:
+			if o.durum == 3 and o.ui.bitti(): await sn(1.0); await vur(KEY_Z)
+			await get_tree().process_frame
+		_isaret("saldiri%d" % (i + 1))
+		while o.durum == 5:
+			if i == 1 and o.saldiri.t > 1.6: kacsin = false; TEPKI = 5
+			await get_tree().process_frame
+		for k in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]: tus(k, false)
+		if o.durum == 6: break
+	_isaret("olum")
+	while not o.son.get("sec", false): await get_tree().process_frame
+	_isaret("olum_yazi"); await sn(2.6); await vur(KEY_Z)
+var _gor := -1
+func _izle() -> void:      # her durum degisimini kare numarasiyla yazar
+	while is_instance_valid(o):
+		if o.durum != _gor: _gor = o.durum; print("DURUM %d tur=%d can=%d kare=%d" % [o.durum, o.tur, o.ui.can, Engine.get_frames_drawn()])
+		await get_tree().process_frame

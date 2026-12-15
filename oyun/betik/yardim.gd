@@ -11,11 +11,12 @@ var say := 0.0; var gor := 0.0; var t := 0.0
 func _process(d: float) -> void:
 	t += d; say -= d
 	var v: bool = acik and is_instance_valid(s)
+	var once := gor
 	gor = move_toward(gor, 1.0 if v else 0.0, d * 5.0)
 	if v and say <= 0.0: say = 0.12; hedef = _bul()      # saniyede ~8 kez
 	if gor <= 0.0: yer = hedef
 	yer = yer.lerp(hedef, 1.0 - exp(-d * 14.0))
-	if gor > 0.0 or v: queue_redraw()
+	if gor > 0.0 or v or once > 0.0: queue_redraw()      # gor 0'a indigi karede de cizilir, yoksa soluk son kare ekranda kalir
 
 func _bul() -> Vector2:
 	var l := []
