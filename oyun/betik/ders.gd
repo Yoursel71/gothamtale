@@ -9,9 +9,11 @@ const DUGME := ["FIGHT", "ACT", "ITEM", "MERCY", "DEFEND"]
 const UYARI0 := 0.62; const HIZ := 400.0      # seridin suresi, kalenin hizi
 const HIZLAR := {"b": 300.0, "q": 380.0}; const ZIPLA := 0.26
 const AT := [Vector2i(1, 2), Vector2i(2, 1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(2, -1), Vector2i(-1, -2), Vector2i(-2, -1)]
+const EK := {"david": [0.25, 0.45, 0.6], "sloane": [0.45, 0.7, 0.9], "ruben": [0.45, 0.65, 0.7], "magnus": [0.6, 0.85, 1.0], "arkadas": [0.4, 0.6, 0.8]}      # dalga basina ek saldiri olasiligi (zorluga gore)
+const EK_TAS := ["s", "u", "b", "n", "q", "2b", "T", "E", "C"]
 const ONE := [0.0, 0.7, 1.0]; const AT_BEK := [0.75, 0.66, 0.6]      # atin sana gore onune nisan almasi, ikinci ziplayista uyari payi (zorluga gore)
 ## Easy, Medium, Hard (Miraz: kolayda daha cok can ve sifa)
-const ZORLUK := [{"can": 60, "vur": 6, "uy": 1.25, "hiz": 0.86, "su": 30}, {"can": 40, "vur": 8, "uy": 1.0, "hiz": 1.0, "su": 20}, {"can": 30, "vur": 10, "uy": 0.86, "hiz": 1.14, "su": 14}]
+const ZORLUK := [{"can": 60, "vur": 6, "uy": 1.05, "hiz": 1.0, "tempo": 1.0, "su": 30}, {"can": 40, "vur": 8, "uy": 0.82, "hiz": 1.2, "tempo": 1.15, "su": 20}, {"can": 30, "vur": 10, "uy": 0.7, "hiz": 1.4, "tempo": 1.3, "su": 14}]      # Levy dovusune yakin olsun: insan hizindaki bot saldiri basina ~1 kez vurulsun
 ## dalga: [saniye, ad]. Kale: s sahin satiri, u sutunu, S/U tek bosluklu duvar. Fil: b, 2b cift, B duvardan seker. P: kurtarilacak piyon.
 ## At: n uc, N bes ziplayis, C catal (inip butun L karelerine birden atlar); H sapka, uyarilar soluklasir. 4b: dort fil caprazdan sana. Vezir: q, Q. F: freestyle, karisik son yatay sirayla saldirir.
 const KIM := {
@@ -85,7 +87,7 @@ var kim := "david"; var K: Dictionary; var Z: Dictionary; var kalan := []      #
 var ogret := true              # serbest oyunda David ders anlatmaz
 var dedi := []; var donuk := false; var torba := []; var tam := false; var ben_ad := ""; var kapi := 0; var anlat := true; var yarida := false; var son_vur := 0; var olum_no := 0; var ilk_vur := 0; var siyir := 0.0; var suru := {"n": 0, "t": 0.0}; var sr := 0.0; var zn := 1; var sonuc := ""                # mat | baris
 var dost := 0                  # dostca ACT sayisi
-var uyari := UYARI0; var yavas := 1.0; var kos := Vector2.ZERO      # kos: sahin hizi, at onune atlar
+var uyari := UYARI0; var yavas := 1.0; var tempo := 1.0; var kos := Vector2.ZERO      # kos: sahin hizi, at onune atlar
 var yur := []                  # kare kare yuruyen taslar: fil, at, vezir (_plan)
 var piyon := {}; var sapka := 0.0; var fs := {}      # Sloane'un askidaki piyonu, Ruben'in sapkasi, Magnus'un karisik yatayi
 var ruh := BEYAZ; var ruh_yol := -1.0; var boss_x := 0.0; var boss_a := 1.0; var bar_a := 1.0; var deli: Sprite2D; var deli_s := 0.0; var delir := 0.0      # Magnus sonrasi sahneler
@@ -106,7 +108,7 @@ signal secildi(ad)
 func kur(ad: String, zor: int) -> void:
 	kim = ad; K = KIM[ad]; zn = zor; Z = ZORLUK[zor].duplicate(); Z.vur += {"sloane": 1, "ruben": 1, "magnus": 3, "arkadas": 2}.get(ad, 0)      # CHECK'teki ATK 8/9/9/14/10
 	if ad == "arkadas": K = _adla(KIM[ad].duplicate(true), hik.dost_ad.capitalize())      # adini oyuncu koyar
-	can = Z.can; can_y = can; d_can = K.can; d_can_y = d_can; uyari = UYARI0 * Z.uy
+	can = Z.can; can_y = can; d_can = K.can; d_can_y = d_can; uyari = UYARI0 * Z.uy; tempo = Z.tempo      # tempo: taslarin kendi hizi da zorlukla artar
 	boss = load("res://gorsel/hikaye/%s_yuz.png" % ad); boss_x = K.x
 	for t in "pnbrqk": for b in [17, 36, 64]: tasx[t + str(b)] = load("res://gorsel/hikaye/tas_%s%d.png" % [t, b])
 func _adla(v, a: String):      # arkadasin sozlerindeki %s yerine adi
@@ -317,10 +319,14 @@ func _saldiri(n: int) -> void:
 		var w := create_tween().set_parallel(); w.tween_property(self, "k_ol", 1.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); w.tween_property(self, "k_aci", 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		await w.finished
 		sv.sah.itki = Vector2.ZERO; oyun = true; atil = 1.0
-		var zs := 0.0; var i := 0; var l: Array = K.donus if n < 0 else K.dalga[n]
-		while can > 0 and (i < l.size() or not (tas.is_empty() and yur.is_empty() and piyon.is_empty() and fs.is_empty() and suru.n == 0)):
+		var zs := 0.0; var i := 0; var l: Array = K.donus if n < 0 else K.dalga[n]; var ekler := []
+		var ek_s: float = EK.get(kim, EK.sloane)[zn]; var havuz := _ek_havuz()
+		while can > 0 and (i < l.size() or not ekler.is_empty() or not (tas.is_empty() and yur.is_empty() and piyon.is_empty() and fs.is_empty() and suru.n == 0)):
 			await get_tree().process_frame; zs += get_process_delta_time() * Z.hiz * yavas
-			while i < l.size() and zs >= l[i][0]: _at(l[i][1]); i += 1
+			while i < l.size() and zs >= l[i][0]:
+				_at(l[i][1]); i += 1
+				if randf() < ek_s: ekler.append([zs + randf_range(0.25, 0.6), havuz.pick_random()])      # ust uste binen ikinci saldiri: kacacak bos yer azalsin
+			while not ekler.is_empty() and zs >= ekler[0][0]: _at(ekler.pop_front()[1])
 		oyun = false; sapka = 0.0
 		if can <= 0: sv.ses.perde(0.55, 0.7); sv.ses.cal("sah_kiril"); sr = 0.6; tas = []; yur = []; piyon = {}; fs = {}; await hik._sn(0.8)
 		sv.ses.cal("kutu_kapa")
@@ -333,6 +339,12 @@ func _saldiri(n: int) -> void:
 		if kim == "arkadas": sonuc = "yenik"; yavas = 1.0; return      # iki hak hikaye.gd'de
 		can = Z.can; d_can = mini(maxi(d_can, int(K.can * 0.5)), d_can + 10) if yarida else mini(K.can, d_can + 10)      # koc biraz toparlanir
 		await _de(K.olum[olum_no % K.olum.size()]); olum_no += 1; sv.ses.perde(1.06 if yarida else 1.0, 0.4)
+func _ek_havuz() -> Array:      # kocun kendi dalgalarindaki basit saldirilar
+	var h := []
+	for d in K.dalga + [K.get("donus", [])]:
+		for e in d:
+			if e[1] in EK_TAS and not e[1] in h: h.append(e[1])
+	return h if h.size() else ["s", "n", "b"]
 func _dolu(dik: bool, s: int) -> int:      # bu sirada yanan kare sayisi: duvarin boslugu oraya gelmesin
 	var t := 0
 	for y in yur: for q in y.kar: t += int((q.x if dik else q.y) == s)
@@ -443,7 +455,7 @@ func _mesafe(y: Dictionary) -> void:      # her yanan karenin yol uzerindeki uza
 	var c := 0.0; y.uzk = []
 	for i in range(1, y.yol.size()): c += (y.yol[i] as Vector2).distance_to(y.yol[i - 1]); if _ic(Vector2i((y.yol[i] / KARE).floor())): y.uzk.append(c)
 func _yur_isle(y: Dictionary, d: float) -> void:
-	var o: float = y.t; y.t += d * yavas
+	var o: float = y.t; y.t += d * yavas * tempo
 	if not y.git:
 		if y.t >= _bek(y): y.git = true; y.t = 0.0; y.ilk = false; _mesafe(y); sv.ses.cal("firlat", 1.15 if y.ad != "n" else 1.35)
 		return
@@ -452,7 +464,7 @@ func _yur_isle(y: Dictionary, d: float) -> void:
 		var a: float = minf(y.t / ZIPLA, 1.0); y.p = (y.yol[0] as Vector2).lerp(y.yol[1], a); y.h = sin(a * PI) * 22.0; bitti = a >= 1.0
 		if bitti and y.adim > 1: sv.ses.cal("kutu_kapa", 1.6)
 	else:
-		y.uz += HIZLAR[y.ad] * d * yavas; var k: float = y.uz; bitti = true
+		y.uz += HIZLAR[y.ad] * d * yavas * tempo; var k: float = y.uz; bitti = true
 		for i in y.yol.size() - 1:
 			var u: float = (y.yol[i] as Vector2).distance_to(y.yol[i + 1])
 			if k < u: y.p = (y.yol[i] as Vector2).lerp(y.yol[i + 1], k / u); bitti = false; break
@@ -507,7 +519,7 @@ func _process(d: float) -> void:
 		yer = yer.clamp(Vector2(8, 9), BOY - Vector2(8, 9)); if d > 0.0: kos = kos.lerp((yer - once) / d, 1.0 - exp(-d * 12.0))
 		var ses := false
 		for k in tas:
-			var o: float = k.t; k.t += d * yavas
+			var o: float = k.t; k.t += d * yavas * tempo
 			if o < uyari and k.t >= uyari and not ses: ses = true; sv.ses.cal("firlat", 1.15)
 			if k.t < uyari: continue
 			var u := yer.distance_to(_yer(k))
@@ -516,10 +528,10 @@ func _process(d: float) -> void:
 			_yur_isle(a, d)
 			if a.t >= 0.0: _deg(a, yer.distance_to(a.p), d, a.ad == "n" and a.git)      # havadaki at vurmaz; sirasini bekleyen (catal) daha yok
 		yur = yur.filter(func(y): return not y.bit)
-		if not fs.is_empty(): _fs_isle(d * yavas)
+		if not fs.is_empty(): _fs_isle(d * yavas * tempo)
 		sapka = maxf(0.0, sapka - d)
 		if suru.n > 0:
-			suru.t -= d * yavas
+			suru.t -= d * yavas * tempo
 			if suru.t <= 0.0: suru.n -= 1; suru.t = 0.55 * Z.uy; _yuru("n", Vector2i(_kare().x, -2), 2)
 		if not piyon.is_empty():
 			piyon.t += d
@@ -558,7 +570,7 @@ func _draw() -> void:
 	modulate.a = gor
 	var ak := lerpf(1.0, 0.5, clampf(k_ol, 0, 1)) * (1.0 - delir * 0.5); _zemin(ak)
 	# rakip ve sen (bir piksel = 1.8; Magnus 2.4: karsinda buyuk durur)
-	var ds := boss.get_size() * (2.4 if K.ad == "MAGNUS" else 1.8)
+	var ds := boss.get_size() * 1.8      # butun koc portreleri ayni kesim (Flow sahnesinden)
 	var dm := Vector2(roundf((boss_x - (46.0 if K.ad == "MAGNUS" else 0.0) - atil * 12.0 + d_kac * 16.0) / 1.8) * 1.8, 204.0 - ds.y) + Vector2(sal.x * float(d_flas > 0.0 or d_kac > 0.0), 0); var dr := Color.WHITE * lerpf(0.75, 1.0, ak); dr.a = 1.0
 	if boss_a < 1.0: dr.a = floorf(boss_a * 5.0) / 5.0
 	if not deli: draw_texture_rect(boss, Rect2(dm, ds), false, dr)
