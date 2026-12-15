@@ -25,4 +25,6 @@ Web çıktısı: Godot'da Web export'u (`oyun/web_kabuk.html` giriş sayfası), 
 
 Ücretsiz, ticari olmayan bir fan parodisi. GothamChess, Magnus Carlsen, chess.com ya da Undertale/Deltarune ile bağlantısı yok. Hikaye metinleri Miraz'ın.
 
+Müzik ve çoğu ses efekti: Toby Fox (UNDERTALE, DELTARUNE).
+
 Font: VT323 (OFL). Balık: resmi Stockfish logosu (https://stockfishchess.org), GPLv3, değiştirildi.

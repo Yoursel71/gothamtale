@@ -249,7 +249,7 @@ func _bitis() -> void:      # oburlerinin kendi mat sozu hemen arkadan gelir
 	else: await hik._sn(0.5)
 func _razi() -> bool: return dost >= K.dost[2].size() or d_can <= K.can * 0.27
 func _vur(n: int) -> void:
-	d_can = maxi(0, d_can - n); d_flas = 1.0; d_kac = 1.0; sv.ses.cal("hasar"); sr = maxf(sr, 0.2); _sayi(Vector2(470, 84), str(n), Color8(255, 240, 240)); await hik._sn(0.6)
+	d_can = maxi(0, d_can - n); d_flas = 1.0; d_kac = 1.0; sv.ses.cal("darbe"); sr = maxf(sr, 0.2); _sayi(Vector2(470, 84), str(n), Color8(255, 240, 240)); await hik._sn(0.6)
 	if d_can <= 0: sonuc = "mat"
 func _tp(n: float) -> void: tp = minf(100.0, tp + n); _sayi(Vector2(84, 62), "+%d%%" % int(n), Color8(255, 170, 60))
 func _sayi(p: Vector2, s: String, r: Color) -> void: sayilar.append({"p": p, "s": s, "r": r, "t": 0.0})
@@ -616,6 +616,19 @@ func _zemin(ak: float) -> void:      # ilk VS David'deki gibi: yatik satranc tah
 	for j in range(-5, 6): for i in range(-9, 10):
 		if (i + j) % 2 == 0: draw_rect(Rect2(i * kr + kay, j * kr, kr, kr), Color8(30, 29, 29) * ak)
 	draw_set_transform(Vector2.ZERO)
+	var t2 := Color8(62, 60, 60) * ak; var t3 := Color8(42, 40, 40) * ak; t2.a = 1.0; t3.a = 1.0      # eski surumdeki gibi her kocun kendi tasi gecer
+	match kim:
+		"david":      # iki sira duz giden kale
+			for i in 5: _golge("r", 36, Vector2(674.0 - fposmod(i * 153.0 + 60.0 + zz * 9.0, 765.0), 118), t3)
+			for i in 5: _golge("r", 64, Vector2(fposmod(i * 153.0 + zz * 14.0, 765.0) - 90.0, 203.4), t2)
+		"sloane":      # caprazda inip cikan filler
+			for i in 4: var a := fposmod(i / 4.0 + zz * 0.018, 1.0); _golge("b", 36, Vector2(-60.0 + a * 700.0, 350.0 - a * 330.0), t3)
+			for i in 4: var a := fposmod(i / 4.0 + 0.1 + zz * 0.025, 1.0); _golge("b", 64, Vector2(640.0 - a * 700.0, 40.0 + a * 330.0), t2)
+		"ruben":      # atlar L cizerek ziplar: iki ileri, bir yana
+			var f := zz / 2.3; var n := floorf(f); var u := ease(clampf((f - n) * 4.0, 0.0, 1.0), -2.0)
+			var yol := (n + u) * 86.4; var yan := 43.2 * (u if int(n) % 2 == 0 else 1.0 - u); var zip := sin(u * PI) * 25.0
+			for i in 5: _golge("n", 36, Vector2(674.0 - fposmod(i * 151.2 + 70.0 + yol, 756.0), 75.0 + yan - zip), t3)
+			for i in 5: _golge("n", 64, Vector2(fposmod(i * 151.2 + yol, 756.0) - 90.0, 203.4 - yan - zip), t2)
 	var ha := (boss_a if K.ad == "MAGNUS" else delir) if kim == "magnus" else 0.0      # Magnus'un taslari etrafinda doner, Levy delirince geri gelir
 	if ha > 0.0:
 		var r2 := Color8(84, 82, 82) * ak * ha; r2.a = ha; var r3 := Color8(54, 52, 52) * ak * ha; r3.a = ha
