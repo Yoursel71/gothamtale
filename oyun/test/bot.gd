@@ -27,6 +27,8 @@ func tehlike(d) -> Array:      # [kare kumesi, hareketli taslar]
 			if y.git and y.ad != "n" and i < y.uzk.size() and y.uz > y.uzk[i] + 18.0: continue
 			q[y.kar[i]] = true
 		if y.ad != "n" or y.p.y > 0: h.append(y.p)
+	for a in d.alan:
+		if a.t >= 0.0: for k in a.kar: q[k] = true
 	return [q, h]
 func oyna(d) -> void:
 	tarih.append(tehlike(d)); var tp := int(_cev("GE_TEPKI", "10")); if tarih.size() > tp + 1: tarih.pop_front()
