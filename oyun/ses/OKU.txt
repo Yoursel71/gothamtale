@@ -1,0 +1,24 @@
+Ses dosyalarini bu klasore asagidaki adlarla koy (.ogg, .wav veya .mp3). Olmayan sessiz gecer.
+Ayni an icin birden cok kayit olabilir: levy_feda_1, levy_feda_2, ... (en cok 12). Oyun rastgele secer.
+Levy kayitlarini temiz ver: lanetli efekt oyunda ekleniyor. iyi_levy_ ile baslayanlara efekt eklenmez.
+
+MUZIK (HAZIR)
+  muzik_sakin  muzik_savas
+LEVY, lanetli
+  levy_giris     muzik patlayip ekran acilirken
+  levy_saldiri   her saldiri baslarken
+  levy_hasar     Magnus vurulunca (3 vurusta bir)
+  levy_feda      feda edilen tasi yok ederken
+  levy_kacis     FIGHT'tan kacinca
+  levy_red       beraberligi reddederken
+  levy_11fil     11 Bishops kullanilinca
+  levy_son       8. turdan once
+  levy_kale      Rook Sacrifice: "THE ROOOOOK!"
+LEVY, duzelmis (final)
+  iyi_levy_uyanis  iyi_levy_kale  iyi_levy_kanal
+EFEKT
+  harf  sec  onay  geri
+  kutu_ac  kutu_kapa
+  firlat  yut  hasar  iyilesme  iska  rok  mittens
+  yorulma  sah_catla  sah_kiril  sah_birles
+  fischer_gel  fischer_git  lanet_kir  bir_sifir

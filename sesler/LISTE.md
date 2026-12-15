@@ -1,0 +1,19 @@
+# GothamChess replik adaylari (altyazidan bulundu, dinlenmedi)
+levy_kale      https://youtu.be/FVMxxQxLi_U?t=1709   THE ROOK (altyazida "screaming")
+levy_kale      https://youtu.be/1czIAJbqFKo?t=393    SACRIFICING THE ROOK, I CAN'T BELIEVE
+levy_kale      https://youtu.be/phs85SZpNWM?t=751    HE SACRIFICES THE ROOK
+levy_saldiri   https://youtu.be/21kPVSnM1uA?t=1516   takes takes takes
+levy_saldiri   https://youtu.be/O3wI1Bddf4E?t=730    OH MY GOD
+levy_saldiri   https://youtu.be/sww9tt3blpk?t=3178   OH MY GOD, OH MY GOD, UNFATHOMABLE
+levy_feda      https://youtu.be/VoQgbxPQd-Q?t=1016   that is a blunder
+levy_feda      https://youtu.be/-m33dn_3sNQ?t=1403   What is this? Free queen
+levy_feda      https://youtu.be/acDZk-h9R0U?t=1448   That's just a free pawn, Magnus
+levy_kacis     https://youtu.be/XF7VTZa8znY?t=572    No, no, no, no, no
+levy_kacis     https://youtu.be/VwpccleAseM?t=684    It's not possible
+levy_red       https://youtu.be/8GRbAIaqsD4?t=1845   No, no, no, no, no draw
+levy_red       https://youtu.be/ebXXxoZ_DoE?t=918    no draw here
+levy_11fil     https://youtu.be/N-1xEWHgt38?t=1542   WHAT ARE WE WATCHING? WHAT IS THIS?
+levy_son       https://youtu.be/acDZk-h9R0U?t=1448   You are not checkmating me, Magnus
+levy_giris     https://youtu.be/tsDJLUL-vo4?t=486    and now, ladies and gentlemen
+iyi_levy_kale  https://youtu.be/C3MFDoaD0Xs?t=697    sacrificed THE ROOK ON F3
+iyi_levy_kanal https://youtu.be/GvJHCIkPb7g?t=3158   peace out, get out of here

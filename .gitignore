@@ -1,0 +1,15 @@
+.araclar/
+oyun/.godot/
+web/
+promo/
+cikti/
+sesler/efekt/
+sesler/altyazi/
+sesler/altyazi2/
+sesler/ham/
+sesler/temiz/
+__pycache__/
+yedek/
+yayin/
+TASARIM.md
+*.orig

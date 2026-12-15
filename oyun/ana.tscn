@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://betik/savas.gd" id="1"]
+
+[node name="Savas" type="Node2D"]
+scale = Vector2(1.6666667, 1.6666667)
+script = ExtResource("1")
