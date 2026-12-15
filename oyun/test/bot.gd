@@ -55,7 +55,9 @@ func dovus(hk) -> void:
 		if not is_instance_valid(d): break
 		if d.oyun:
 			if not sal: sal = true; sk = 0; ilk = d.toplam_vurulma; tarih = []
-			oyna(d); vr = d.toplam_vurulma; sk += 1
+			if OS.has_environment("GE_KAYBET") and d.kim == "arkadas": birak()      # rovansta kacmaz, olur
+			else: oyna(d)
+			vr = d.toplam_vurulma; sk += 1
 			if sk % 47 == 30: cek("h%03d_%s_s%d_%03d" % [hn, d.kim, el.size(), sk])
 			continue
 		if sal: sal = false; birak(); el.append(vr - ilk); if d.can <= 0: ol += 1
@@ -111,9 +113,22 @@ func _initialize() -> void:
 	await sn(4.0); print("levy durum ", s.durum, " perde ", s.perde)
 	s._son(); await sn(7.0); print("olum secenek ", s.son.get("l")); s._unhandled_input(_tus(KEY_Z)); await sn(3.5); s = current_scene; print("yeniden: durum ", s.durum, " hikayede ", s.hikayede, " tur ", s.tur)
 	s.durum = 6; s.son = {"t": 0.0, "p": Vector2.ZERO, "a": 9, "sec": true, "i": 0, "l": ["Continue"]}; s._unhandled_input(_tus(KEY_Z)); await sn(1.0)
+	await son_dongu()
+	await sn(2.5); s = current_scene; print("baslik e=", s.hik.e, " hikayede ", s.hikayede, " kayit var ", FileAccess.file_exists("user://hikaye.cfg")); quit()
+## Levy'den sonrasi: paywall, arkadasin adi, okul sorusu, rovans. GE_SON: 0 born ready, 1 all ready, 2 I'm not. GE_SON2: kaybedince 0 tekrar, 1 pes
+func son_dongu() -> void:
+	var son := ""
 	while current_scene == s and is_instance_valid(s):
 		await process_frame
-		if current_scene == s and s.hik and s.hik.metin != "": if s.hik.metin != son: son = s.hik.metin; print("   ", son.c_escape())
-		if current_scene == s and s.hik and (s.hik.metin != "" or s.hik.e == s.hik.E.TEL): await vur(KEY_Z)
-	await sn(2.5); s = current_scene; print("baslik e=", s.hik.e, " hikayede ", s.hikayede, " kayit var ", FileAccess.file_exists("user://hikaye.cfg")); quit()
+		if current_scene != s or not s.hik: continue
+		var h = s.hik
+		if h.ders: print("-- ", h.ders.kim, " zorluk ", h.ders.zn); await dovus(h); continue
+		if h.e == h.E.AD: await sn(0.6); print("AD ", h.ad_soru); hn += 1; await cek("s%02d_ad" % hn); h.isim = "RIVAL"; h.onay.emit(); await sn(0.5); continue
+		if h.e == h.E.SOR:
+			await sn(0.6); hn += 1; await cek("s%02d_soru" % hn); h.sec = int(_cev("GE_SON", "1")) if h.soru == "Are you ready?" else int(_cev("GE_SON2", "0")); print("SORU ", h.soru, " -> ", h.sl[h.sec][0]); await vur(KEY_Z); await sn(0.5); continue
+		if h.metin != "" or h.e == h.E.TEL:
+			if h.metin != son:
+				son = h.metin; print("   ", son.c_escape())
+				if OS.has_environment("GE_RESIM"): await sn(1.4); hn += 1; await cek("s%02d" % hn)
+			await vur(KEY_Z)
 func _tus(k: int) -> InputEventKey: var e := InputEventKey.new(); e.physical_keycode = k; e.pressed = true; return e

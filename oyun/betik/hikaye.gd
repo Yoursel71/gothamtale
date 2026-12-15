@@ -19,7 +19,7 @@ const ZOR_L := [["Easy", "More HP. Slower attacks."], ["Medium", "The way David 
 const BOSS_L := [["Levy", "The main event. Stockfish is in there too."], ["Magnus", "Freestyle. Nothing is where it should be."], ["Ruben", "Knights. And a hat."], ["Sloane", "Bishops. Don't hang your pawn."], ["David", "Rooks in straight lines."]]
 const KAYIT := "user://hikaye.cfg"
 const KILIT := ["", "Locked. David teaches the first lesson.", "Locked. David teaches the first lesson.", "Locked. Finish all three lessons first."]
-static var isim := ""; static var bitti := []; static var zorluk := 1; static var skor := {}      # bitti: yenilen rakipler, sirayla. Kayitta durur
+static var isim := ""; static var bitti := []; static var zorluk := 1; static var skor := {}; static var dost_ad := ""      # dost_ad: seni 4 hamlede yenen arkadas, adini sen koyarsin      # bitti: yenilen rakipler, sirayla. Kayitta durur
 var logo1: Texture2D = load("res://gorsel/hikaye/baslik_1.png"); var logo2: Texture2D = load("res://gorsel/hikaye/baslik_2.png")
 var tel := []; var tel_hazir := false; var tel_gec := false; var tel_saat := ""; var tel_a := 0.0      # E.TEL: telefondaki bildirimler [kimden, yazi, yas]
 var yuzler := []; var sor_geri := false; var soru := ""; var sl := []      # E.SOR: soru ve [ad, aciklama]
@@ -33,6 +33,7 @@ var koc_i := 0; var koc_x := 25.5; var koc_v := 0.0; var kacir := 0.0
 var ders                       # ders.gd: David dovusu, yazisini burasi yazar
 var isik_ac := false
 var basildi := -1.0            # reklamda dugmeye basilan an
+var ad_soru := "What is your name?"; var upg := 0.0; var rovans := false      # upg: bos koc listesindeki Upgrade dugmesi; rovans: Levy bitti, sira okulda
 signal onay
 
 func _ready() -> void:
@@ -75,22 +76,25 @@ func _telefon(saat: String, l: Array, isik := 0.8) -> void:      # yatak odasi a
 	await onay
 	sv.ses.cal("geri"); e = E.YOK; resim.visible = false; await _sn(0.5)
 func _kaydet() -> void:
-	var c := ConfigFile.new(); c.set_value("hikaye", "isim", isim); c.set_value("hikaye", "bitti", bitti); c.set_value("hikaye", "zorluk", zorluk); c.set_value("hikaye", "skor", skor); c.save(KAYIT)
+	var c := ConfigFile.new(); c.set_value("hikaye", "isim", isim); c.set_value("hikaye", "bitti", bitti); c.set_value("hikaye", "zorluk", zorluk); c.set_value("hikaye", "skor", skor); c.set_value("hikaye", "dost", dost_ad); c.save(KAYIT)
 func _kayit_oku() -> bool:
 	var c := ConfigFile.new()
 	if c.load(KAYIT) != OK or str(c.get_value("hikaye", "isim", "")) == "": return false
 	isim = str(c.get_value("hikaye", "isim")).left(AD_BOY); zorluk = clampi(int(c.get_value("hikaye", "zorluk", 1)), 0, 2)
 	var sk = c.get_value("hikaye", "skor", {}); skor = sk if sk is Dictionary else {}      # {koc: {s: mat|baris, v: vurulma}}; eski kayitta yok
-	bitti = Array(c.get_value("hikaye", "bitti", [])).filter(func(a): return a in ["david", "sloane", "ruben", "magnus"]); return true
+	dost_ad = str(c.get_value("hikaye", "dost", "")).left(AD_BOY)
+	bitti = Array(c.get_value("hikaye", "bitti", [])).filter(func(a): return a in ["david", "sloane", "ruben", "magnus", "levy"]); return true
 static func kaydi_sil() -> void: DirAccess.remove_absolute(KAYIT)
 func _siradaki() -> String:
 	var l := ["sloane", "ruben"].filter(func(a): return not a in bitti)
+	if "levy" in bitti: return "the rematch"
 	return "David" if not "david" in bitti else (("Sloane or Ruben" if l.size() == 2 else l[0].capitalize()) if l.size() > 0 else ("Magnus" if not "magnus" in bitti else "Levy"))
 ## Hikaye: Levy dovusune kadar. Bitince savas.gd Levy'yi acar.
 func oyna() -> void:
 	var yeni := true
 	if _kayit_oku(): yeni = await _sor("%s, you left a game open." % isim, [["Continue", "Next: %s." % _siradaki()], ["New game", "Starts over. Your old game is lost."]]) == 1
 	if yeni: await _acilis()
+	if "levy" in bitti: rovans = true; metin = ""; e = E.YOK; return      # savas.gd okul() cagirir
 	if bitti.size() >= 4:
 		ders = preload("res://betik/ders.gd").new(); ders.hik = self; ders.sv = sv; ders.kur("magnus", zorluk); add_child(ders); await ders.devir(); ders.queue_free(); ders = null
 	while bitti.size() < 4:
@@ -104,7 +108,21 @@ func oyna() -> void:
 		var bil := false
 		if ad == "david": metin = ""; e = E.YOK; bil = await _sor("Do you know how to play?", [["Teach me", "David explains the buttons."], ["I know this", "Straight to the fight."]]) == 1
 		await _dovus(ad, true, not bil)
+		if bitti.size() < 4: await _ara(bitti.size())
 	metin = ""; e = E.YOK
+## Koclar arasi: hayat devam ediyor, hedef hep ayni arkadas.
+func _ara(n: int) -> void:
+	match n:
+		1:
+			_kes("oda"); var w := create_tween(); w.tween_method(func(v): gm.set_shader_parameter("isik", v), 0.0, 0.55, 0.6); await w.finished      # gece: oda karanlik
+			for l in ["* That night.", "* You play one more game.\n* You lose it.", "* You play one more game."]: await _soz(l, 0.7)
+		2:
+			await _ac("sinif")
+			for l in ["* Next day. Math class.", "* You do knight puzzles\n  under the desk.", "* The teacher takes your phone."]: await _soz(l, 0.7)
+		3:
+			await _ac("koridor")
+			for l in ["* You see him in the hallway.", "* \"Hey, %s. Still four moves?\"" % isim, "* You walk past him.\n* You open the app."]: await _soz(l, 0.7 if l[2] != "\"" else 1.0)
+	await _kapa(); resim.visible = false
 func kazandi(d) -> void: skor[d.kim] = {"s": d.sonuc, "v": d.toplam_vurulma}; bitti.append(d.kim); _kaydet()      # ders.gd cagirir
 func _dovus(ad: String, hik_mi: bool, anlat := true) -> void:
 	ders = preload("res://betik/ders.gd").new(); ders.hik = self; ders.sv = sv; ders.ogret = hik_mi; ders.anlat = anlat
@@ -187,27 +205,74 @@ func _levy_golge() -> void: sv.ses.perde(0.7 - 0.05 * bitti.size() if koc_i == 4
 func _acik(i: int) -> bool:
 	if i == 4 or KOC[i].to_lower() in bitti: return false
 	return i == 0 or (i < 3 and "david" in bitti) or (i == 3 and bitti.size() == 3)
-## 1-0'dan sonra: ayni arkadaslar, ayni masa.
-func kapanis() -> void:
-	await _sn(0.6); sv.ses.calgi("hikaye", -9.0)
-	await _ac("arkadaslar")
-	await _soz("* You are hanging out with your friends.", 0.7)
-	await _soz("* \"Hey, %s. Want a rematch?\"" % isim, 1.0)
-	await _soz("* \"Did you practice or something?\"", 1.0)
-	await _soz("* \"Eh, you know.\"", 0.55)
-	await _kapa(); await _ac("duello")
-	await _soz("* You sit down. You get the white pieces.", 0.7)
-	metin = ""
-	for p in [Vector3(0.60, 0.14, 0.34), Vector3(0.36, 0.46, 0.25), Vector3(0.22, 0.20, 0.25), Vector3(0.64, 0.18, 0.16)]:
-		gm.set_shader_parameter("kes", p); sv.ses.cal("firlat", randf_range(0.9, 1.25)); await _sn(0.34)
-	_kes("mat_son"); sv.ses.sus(); sv.ses.cal("vurus"); sv.sars = 0.9      # aynali: kollarini kaldiran bu kez sensin
-	await _sn(0.9)
-	await _soz("* Checkmate.", 0.6)
-	await _soz("* You won in four moves.", 0.7)
+## 1-0'dan sonra (Miraz): bos koc listesi ve paywall, uyku, sabah arkadasi arar, okulda rovans. true: oyun bitti, kayit silinir.
+func kapanis() -> bool:
+	if isim == "": _kayit_oku()
+	if not "levy" in bitti: bitti.append("levy"); _kaydet()
+	await _sn(0.6); sv.ses.calgi("hikaye", -12.0)
+	e = E.SAHNE; resim.visible = false; metin = ""
+	var w := create_tween(); w.tween_property(self, "upg", 1.0, 1.2); await w.finished
+	await _soz("* The coach list is empty.", 0.7)
+	await _soz("* Upgrade to get the full adventure!", 1.3)
+	await _soz("* You turn off your phone.\n* You go to sleep.", 0.7)
+	w = create_tween(); w.tween_property(self, "upg", 0.0, 0.5); await w.finished; metin = ""; await _sn(0.6)
+	await _ac("sabah")
+	await _soz("* The next morning.", 0.7)
+	await _soz("* You open your contacts.", 0.7)
+	await _kapa(); resim.visible = false
+	if dost_ad == "":      # adini oyuncu koyar (Miraz)
+		var ben := isim; isim = ""; ad_soru = "Who are you calling?"; e = E.AD; t = 0.0; hc = Vector2i.ZERO
+		await onay
+		sv.ses.cal("onay"); dost_ad = isim; isim = ben; ad_soru = "What is your name?"; e = E.YOK; _kaydet(); await _sn(0.4)
+	await _ac("sabah")
+	await _soz("* You call %s." % dost_ad.capitalize(), 0.7)
+	await _soz("* \"I'm ready for a rematch.\"", 0.55)
+	await _soz("* %s: \"You bet. Meet me\n  by the school at two.\"" % dost_ad.capitalize(), 1.0)
+	await _kapa(); resim.visible = false
+	return await okul()
+## Okul: hazir misin, iki hak, sonlar. Kayittan devam edince de buradan baslar.
+func okul() -> bool:
+	if isim == "": _kayit_oku()
+	var d := dost_ad.capitalize(); sv.ses.calgi("hikaye", -9.0)
+	await _ac("okul")
+	await _soz("* %s is already there.\n* Wooden board. A real clock." % d, 0.7)
+	await _soz("* %s: \"So, are you ready\n  for our match?\"" % d, 1.0)
+	await _kapa(); resim.visible = false; metin = ""; e = E.YOK
+	var c: int = await _sor("Are you ready?", [["I was born ready.", "A harder match."], ["Yes, all ready.", "A normal match."], ["I'm not.", "Saves the game.\nCome back when you're ready."]], 1)
+	if c == 2:
+		await _soz("* %s: \"I'll be here.\"" % d, 1.0); metin = ""; e = E.YOK; await _sn(0.4); return false
+	var z := mini(zorluk + 1, 2) if c == 0 else zorluk; var son := ""
+	for hak in 2:      # Miraz: en fazla iki deneme
+		son = await _rovans_dovus(z)
+		if son == "mat" or hak == 1: break
+		sv.ses.calgi("hikaye", -12.0)
+		if await _sor("Checkmate.", [["Try One Last Time", "The last attempt."], ["Accept Defeat", "%s wins." % d]], 0) == 1: break
+	if son == "mat":      # ZAFER (Miraz'in sahnesi gelene kadar kisa)
+		await _ac("mat_son"); sv.ses.sus(); sv.ses.cal("vurus")
+		await _soz("* Checkmate.", 0.6)
+		await _soz("* %s stares at the board." % d, 0.7)
+		await _soz("* %s: \"Okay. You actually got good.\"" % d, 1.0)
+	else:      # YENILGI
+		await _ac("mat"); sv.ses.sus(); sv.ses.cal("vurus")
+		await _soz("* Checkmate.", 0.6)
+		await _soz("* %s: \"Good game, %s.\"" % [d, isim], 1.0)
+		await _soz("* You set up the pieces again.", 0.7)
 	await _kapa(); resim.visible = false
 	sv.ses.calgi("son", -8.0); await _sn(0.6)
 	await _soz("* The end.", 0.7)
-	metin = ""; e = E.YOK; await _sn(0.5)
+	metin = ""; e = E.YOK; await _sn(0.5); return true
+func _rovans_dovus(z: int) -> String:
+	ders = preload("res://betik/ders.gd").new(); ders.hik = self; ders.sv = sv; ders.ogret = false; ders.anlat = true
+	ders.kur("arkadas", z); add_child(ders)
+	await ders.oyna(); var s: String = ders.sonuc
+	sv.ses.kis(0.5); ders.queue_free(); ders = null; metin = ""; await _sn(0.4); return s
+## Bos listedeki tek dugme: koyu yesil, nefes alir gibi parlar.
+func _upgrade() -> void:
+	var a := upg; var p := 0.5 + 0.5 * sin(t * 3.0); var r := Rect2(288 - 150, 96, 300, 70)
+	_orta("Pick a coach.", 40, 24, Color(SOLUK, a * 0.6))
+	for i in 3: draw_rect(r.grow(4.0 + i * 5.0 * p), Color(0.25, 0.55, 0.15, a * (0.22 - i * 0.06) * p))
+	draw_rect(r, Color(Color8(46, 92, 30), a)); draw_rect(r, Color(Color8(120, 190, 80), a), false, 1.8)
+	_orta("Upgrade to get", 124, 22, Color(BEYAZ, a)); _orta("the full adventure!", 150, 22, Color(BEYAZ, a))
 
 func _sn(s: float) -> void: await get_tree().create_timer(s).timeout
 func _kes(ad: String) -> void:      # sahneyi aninda degistir
@@ -417,6 +482,7 @@ func _sor_y(i: int) -> float:      # -1: satir araligi
 	var ar := 46.0 if sl.size() < 4 else 33.0
 	return ar if i < 0 else 172.0 - (sl.size() - 1) * ar / 2.0 + i * ar
 func _draw() -> void:
+	if upg > 0.0: _upgrade()
 	match e:
 		E.MENU:
 			if not isik_ac: return
@@ -436,7 +502,7 @@ func _draw() -> void:
 		E.MOD: _mod_ciz()
 		E.AD:
 			var a := clampf(t * 2.5, 0, 1)
-			_orta("What is your name?", 62, 28, Color(BEYAZ, a))
+			_orta(ad_soru, 62, 28, Color(BEYAZ, a))
 			var s := isim + ("_" if isim.length() < AD_BOY and int(t * 2.5) % 2 == 0 else (" " if isim.length() < AD_BOY else ""))
 			_yazi(Vector2(288 - Ciz.en("_".repeat(AD_BOY), 40) / 2, 122), s, 40, Color(SARI, a))
 			for y in 4: for x in 7:
@@ -448,12 +514,12 @@ func _draw() -> void:
 			if yer == "sol" and resim.visible and gm.get_shader_parameter("isik") == 1.0:
 				_yazi(Vector2(291 - Ciz.en("INSTALL", 24) / 2, 265), "INSTALL", 24, BEYAZ if basildi >= 0.0 and int((t - basildi) * 12.0) % 2 == 0 else Color8(20, 20, 20))
 			if metin == "": return
-			var sol := yer == "sol"; var y := 92.0 if sol else (282.0 if resim.visible else 170.0); var boy := 26.0 if sol else 23.0
+			var sol := yer == "sol"; var alt := resim.visible or upg > 0.0; var y := 92.0 if sol else (282.0 if alt else 170.0); var boy := 26.0 if sol else 23.0      # alt: resim ya da Upgrade ekrani varken yazi alttaki seritte
 			if ders: _ders_yaz(); return
-			if not sol and resim.visible: _serit()
-			var x := 24.0 if sol else (46.0 if resim.visible else 288.0 - Ciz.en(metin, boy) / 2)
+			if not sol and alt: _serit()
+			var x := 24.0 if sol else (46.0 if alt else 288.0 - Ciz.en(metin, boy) / 2)
 			for l in metin.substr(0, int(harf)).split("\n"): _yazi(Vector2(x, y), l, boy, SARI if sol and y < 93.0 else BEYAZ); y += 25.0
-			if harf >= metin.length() and int(t * 2.5) % 2 == 0: _sah(Vector2(48, 250) if sol else Vector2(546, 302 if resim.visible else 200), 0.85)
+			if harf >= metin.length() and int(t * 2.5) % 2 == 0: _sah(Vector2(48, 250) if sol else Vector2(546, 302 if alt else 200), 0.85)
 		E.DERS: _ders_yaz()
 		E.TEL: _telefon_ciz()
 		E.SOR:

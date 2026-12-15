@@ -204,7 +204,11 @@ func _hikaye() -> bool:
 	hik = preload("res://betik/hikaye.gd").new(); hik.sv = self; add_child(hik); durum = D.HIKAYE
 	var h: bool = await hik.baslik()
 	if h:
-		await hik.oyna(); hikayede = true; tur = 1; ara = {}
+		await hik.oyna()
+		if hik.rovans:      # Levy'yi yendin, okulda kaldin: dogrudan rovans
+			if await hik.okul(): hik.kaydi_sil()
+			_basa_don(); return true
+		hikayede = true; tur = 1; ara = {}
 		durum = D.BEKLE; zor = 3 if hik.zorluk == 2 else 0; hik.queue_free(); hik = null      # Miraz: Easy ve Medium -> Hard, Hard -> Impossible
 		_giris(); return true
 	if not await hik.serbest(): get_tree().reload_current_scene(); return true
@@ -212,7 +216,8 @@ func _hikaye() -> bool:
 ## Hikayede 1-0'dan sonraki son sahne, sonra baslik.
 func _kapanis() -> void:
 	son = {}; giris_metin = ""; perde = 1.0; hik = preload("res://betik/hikaye.gd").new(); hik.sv = self; add_child(hik); durum = D.HIKAYE; ses.sustur()
-	await hik.kapanis(); hik.kaydi_sil(); _basa_don()
+	if await hik.kapanis(): hik.kaydi_sil()      # "I'm not": kayit kalir, okuldan devam edilir
+	_basa_don()
 func _basa_don() -> void: tekrar = false; aradan = false; ara = {}; hikayede = false; get_tree().reload_current_scene()
 func kaciyor() -> bool: return durum == D.SALDIRI or (hik != null and hik.kaciyor())
 func _ekle(n: Node) -> Node: add_child(n); return n

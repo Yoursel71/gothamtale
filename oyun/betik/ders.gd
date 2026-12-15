@@ -54,6 +54,18 @@ const KIM := {
 		"dost": ["Relax", "Lean back. It's only a game", ["* You lean back in your chair.\n* Ruben: \"There you go.\"", "* You breathe out.\n* Ruben tips his hat.", "* You put your feet on the table.\n* Ruben: \"Not that relaxed.\"", "* You stop worrying about the clock.\n* Ruben: \"That's the spirit.\""]],
 		"olum": ["* Ruben: \"Mate. No big deal.\n   Run it back?\""], "ders": "how the knight moves",
 		"mat": ["* Ruben looks at the board\n  for a long time.", "* Ruben: \"Ha! Didn't see that one.\""], "baris": ["* Ruben: \"Draw? Sure. Chill game.\""]},
+	"arkadas": {"ad": "%s", "can": 150, "x": 430.0, "bilgi": ["* %s: ATK 10  DEF 8\n* Beat you in four moves."],
+		"yari": ["* %s stops smiling."], "donus": [[0.3, "L"], [2.0, "C"], [3.0, "4b"], [4.2, "T"], [5.0, "C"]],
+		"dalga": [
+			[[0.3, "s"], [1.0, "b"], [1.8, "n"], [2.6, "u"], [3.4, "2b"]],
+			[[0.3, "T"], [1.0, "C"], [2.2, "2b"], [3.0, "S"], [4.0, "n"]],
+			[[0.3, "q"], [1.2, "4b"], [2.2, "N"], [2.6, "s"], [3.6, "C"], [4.6, "u"]],
+			[[0.3, "Q"], [1.0, "C"], [2.0, "S"], [2.8, "2b"], [3.6, "N"], [4.6, "T"]],
+			[[0.3, "B"], [0.8, "C"], [1.8, "U"], [2.6, "q"], [3.4, "4b"], [4.4, "C"], [5.2, "S"]]],
+		"sira": ["* %s cracks his knuckles.", "* %s hits the clock too hard.", "* %s: \"Your move.\"", "* %s isn't blinking."],
+		"feda": "* %s: \"Thanks for the pawn.\"", "kesif": "* %s: \"Wait, what?\"", "red": "* %s: \"No draws. Play.\"",
+		"dost": ["Talk", "Tell him where you learned", ["* You tell him about the app.\n* He laughs.", "* You tell him about Magnus.\n* He doesn't believe you.", "* You tell him about Levy.\n* He believes you even less."]],
+		"olum": ["* %s: \"Four moves again?\""], "ders": "", "mat": [], "baris": [], "yenik": []},
 	"magnus": {"ad": "MAGNUS", "can": 170, "x": 430.0, "bilgi": ["* MAGNUS: ATK 14  DEF 14\n* World No. 1. Bored of chess."],
 		"yari": ["* Magnus: \"Didn't see that coming.\""], "donus": [[0.3, "X"], [4.4, "q"], [5.2, "G"]],
 		"dalga": [
@@ -92,10 +104,17 @@ var sal := Vector2.ZERO; var sayilar := []; var ucan := {}; var z := 0.0
 signal secildi(ad)
 
 func kur(ad: String, zor: int) -> void:
-	kim = ad; K = KIM[ad]; zn = zor; Z = ZORLUK[zor].duplicate(); Z.vur += {"sloane": 1, "ruben": 1, "magnus": 3}.get(ad, 0)      # CHECK'teki ATK 8/9/9/14
+	kim = ad; K = KIM[ad]; zn = zor; Z = ZORLUK[zor].duplicate(); Z.vur += {"sloane": 1, "ruben": 1, "magnus": 3, "arkadas": 2}.get(ad, 0)      # CHECK'teki ATK 8/9/9/14/10
+	if ad == "arkadas": K = _adla(KIM[ad].duplicate(true), hik.dost_ad.capitalize())      # adini oyuncu koyar
 	can = Z.can; can_y = can; d_can = K.can; d_can_y = d_can; uyari = UYARI0 * Z.uy
 	boss = load("res://gorsel/hikaye/%s_yuz.png" % ad); boss_x = K.x
 	for t in "pnbrqk": for b in [17, 36, 64]: tasx[t + str(b)] = load("res://gorsel/hikaye/tas_%s%d.png" % [t, b])
+func _adla(v, a: String):      # arkadasin sozlerindeki %s yerine adi
+	if v is String: return v.replace("%s", a) if v != "%s" else a.to_upper()
+	if v is Array: return v.map(func(x): return _adla(x, a))
+	if v is Dictionary:
+		for k in v: v[k] = _adla(v[k], a)
+	return v
 func oyna() -> void:
 	show_behind_parent = true; sec = 0; z_index = 0; sv.ses.calgi(kim, -8.0)
 	var w := create_tween(); w.tween_property(self, "gor", 1.0, 0.4); await w.finished
@@ -116,7 +135,7 @@ func oyna() -> void:
 	if ogret: hik.kazandi(self)
 	for l in K[sonuc]: await _de(l)
 	if kim == "david" and toplam_vurulma == 0: await _de("* David: \"You didn't get hit once.\n   Are you sure you lost in four moves?\"")
-	if not ogret: await _de("* You %s.\n* You learned %s." % ["won" if sonuc == "mat" else "drew", K.ders], 0.7)
+	if not ogret and kim != "arkadas": await _de("* You %s.\n* You learned %s." % ["won" if sonuc == "mat" else "drew", K.ders], 0.7)
 	if ogret: for l in _veda(): await _de(l)
 	if kim == "magnus" and ogret: await _ruh_ver(); await _levy_gel(); return
 	hik.metin = ""; w = create_tween(); w.tween_property(self, "gor", 0.0, 0.4); await w.finished
@@ -132,6 +151,7 @@ func _giris() -> Array:
 			var l := []
 			if ogret: l.append("* Ruben: \"You came to me first? Good.\n   Sloane gives homework.\"" if "sloane" in kalan else "* Ruben: \"You survived Sloane?\n   This'll be easy.\"")
 			return l + ["* Ruben: \"Knights jump. Only the square\n   they land on hurts.\""]
+		"arkadas": return ["* %s sets the clock.\n* Three minutes each." % K.ad.capitalize()]
 		"magnus":
 			return ["* Magnus sets up the pieces\n  in a random order.", "* Magnus: \"Freestyle. No openings.\n   No prep.\""]
 	return ["* David sets up the board."]
@@ -209,7 +229,7 @@ func _tur(n: int) -> void:
 	durum = "menu"
 	while true:
 		var ad: String = await secildi
-		if ad == "act": _liste([["Check", "Look up your opponent", true], ["Sacrifice", "Costs 5 HP\n+30% TP", true], ["Discovery", "A discovered attack. Hits hard\n40% TP", tp >= 40.0], [K.dost[0], K.dost[1] + "\nDraw: %d/%d" % [mini(dost, K.dost[2].size()), K.dost[2].size()], true]]); continue
+		if ad == "act": _liste([["Check", "Look up your opponent", true], ["Sacrifice", "Costs 5 HP\n+30% TP", true], ["Discovery", "A discovered attack. Hits hard\n40% TP", tp >= 40.0], [K.dost[0], K.dost[1] + ("" if kim == "arkadas" else "\nDraw: %d/%d" % [mini(dost, K.dost[2].size()), K.dost[2].size()]), true]] + ([["Concentrate", "Slows his attack and the music.\nHits 10% of his HP. 50% TP", tp >= 50.0]] if kim == "arkadas" and yarida else [])); continue
 		if ad == "item": _liste([["Water x%d" % su, "Heals %d HP" % Z.su, su > 0]]); continue
 		durum = ""; liste = []; rok = false
 		await _eylem(ad); break
@@ -242,6 +262,9 @@ func _eylem(ad: String) -> void:
 			tp -= 40.0; _yaz("* You step aside.\n* Your rook was right behind you."); await hik._sn(0.7); sr = 0.5; await _vur(35)
 			if d_can > 0 and not "kesif" in dedi: dedi.append("kesif"); await _de(K.kesif)
 			else: await _bitis()
+		"act4":      # Miraz: yaridan sonra, muzik ve taslar yari hizda, canin %10'u; arkadas fark etmez
+			tp -= 50.0; yavas = 0.5; sv.ses.perde(0.5, 0.6); _yaz("* You concentrate.\n* Everything slows down."); await hik._sn(0.9); await _vur(int(K.can * 0.1))
+			if d_can <= 0: await _bitis()
 		"item0": su -= 1; can = mini(Z.can, can + Z.su); b_flas = 1.0; sv.ses.cal("iyilesme"); _sayi(Vector2(124, 108), "+%d" % Z.su, BEYAZ); await _de("* You drink some water.\n* You recovered %d HP." % Z.su, 0.7)
 		"act3" when son_vur > 1: await _de("* You got hit %d times.\n* %s isn't convinced." % [son_vur, K.ad.capitalize()], 0.7); _tp(8.0)
 		"act3": sv.ses.cal("iyilesme"); yavas = 0.85 if kim == "ruben" else 1.0; var l: Array = K.dost[2]; await _de(l[mini(dost, l.size() - 1)]); dost += 1; _tp(8.0)
@@ -249,7 +272,7 @@ func _eylem(ad: String) -> void:
 func _bitis() -> void:      # oburlerinin kendi mat sozu hemen arkadan gelir
 	if kim == "magnus": await _de("* Magnus has nowhere to go.")
 	else: await hik._sn(0.5)
-func _razi() -> bool: return dost >= K.dost[2].size() or d_can <= K.can * 0.27
+func _razi() -> bool: return kim != "arkadas" and (dost >= K.dost[2].size() or d_can <= K.can * 0.27)
 func _vur(n: int) -> void:
 	d_can = maxi(0, d_can - n); d_flas = 1.0; d_kac = 1.0; sv.ses.cal("darbe"); sr = maxf(sr, 0.2); _sayi(Vector2(470, 84), str(n), Color8(255, 240, 240)); await hik._sn(0.6)
 	if d_can <= 0: sonuc = "mat"
@@ -304,7 +327,10 @@ func _saldiri(n: int) -> void:
 		w = create_tween().set_parallel(); w.tween_property(self, "k_ol", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN); w.tween_property(self, "k_aci", 2.6, 0.35).set_ease(Tween.EASE_IN)
 		await w.finished
 		son_vur = toplam_vurulma - ilk_vur
-		if can > 0: rok = false; yavas = 1.0; return
+		if can > 0:
+			if yavas < 0.9 and kim == "arkadas": sv.ses.perde(1.06 if yarida else 1.0, 0.5)      # Concentrate biter
+			rok = false; yavas = 1.0; return
+		if kim == "arkadas": sonuc = "yenik"; yavas = 1.0; return      # iki hak hikaye.gd'de
 		can = Z.can; d_can = mini(maxi(d_can, int(K.can * 0.5)), d_can + 10) if yarida else mini(K.can, d_can + 10)      # koc biraz toparlanir
 		await _de(K.olum[olum_no % K.olum.size()]); olum_no += 1; sv.ses.perde(1.06 if yarida else 1.0, 0.4)
 func _dolu(dik: bool, s: int) -> int:      # bu sirada yanan kare sayisi: duvarin boslugu oraya gelmesin
@@ -481,7 +507,7 @@ func _process(d: float) -> void:
 		yer = yer.clamp(Vector2(8, 9), BOY - Vector2(8, 9)); if d > 0.0: kos = kos.lerp((yer - once) / d, 1.0 - exp(-d * 12.0))
 		var ses := false
 		for k in tas:
-			var o: float = k.t; k.t += d
+			var o: float = k.t; k.t += d * yavas
 			if o < uyari and k.t >= uyari and not ses: ses = true; sv.ses.cal("firlat", 1.15)
 			if k.t < uyari: continue
 			var u := yer.distance_to(_yer(k))
@@ -490,10 +516,10 @@ func _process(d: float) -> void:
 			_yur_isle(a, d)
 			if a.t >= 0.0: _deg(a, yer.distance_to(a.p), d, a.ad == "n" and a.git)      # havadaki at vurmaz; sirasini bekleyen (catal) daha yok
 		yur = yur.filter(func(y): return not y.bit)
-		if not fs.is_empty(): _fs_isle(d)
+		if not fs.is_empty(): _fs_isle(d * yavas)
 		sapka = maxf(0.0, sapka - d)
 		if suru.n > 0:
-			suru.t -= d
+			suru.t -= d * yavas
 			if suru.t <= 0.0: suru.n -= 1; suru.t = 0.55 * Z.uy; _yuru("n", Vector2i(_kare().x, -2), 2)
 		if not piyon.is_empty():
 			piyon.t += d
