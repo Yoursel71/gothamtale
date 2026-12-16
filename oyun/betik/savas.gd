@@ -112,6 +112,7 @@ static var ara := {}           # ARA_TUR'a ulasinca: kalan esyalar
 static var baslik := true      # ilk acilista Story Mode / Free Play sorulur
 static var hikayede := false   # Levy'ye hikayeden gelindi: zorluk secilemez, sonunda kapanis sahnesi var
 static var sor := false        # "Difficulty": yeniden denemeden once zorluk sorulur
+static var gpt := false        # Miraz: serbest oyunda zorluk seciminde Konami kodu; ChatGPT a1'den kale yagdirir
 static var olum_say := 0       # ilk olumde Levy "see you in the next video" der
 var cik_dedi := false          # ilk beraberlik teklifine "get out of here"
 static var aradan := false     # yeniden deneme ARA_TUR'dan baslar
@@ -204,6 +205,7 @@ func _hikaye() -> bool:
 	hik = preload("res://betik/hikaye.gd").new(); hik.sv = self; add_child(hik); durum = D.HIKAYE
 	var h: bool = await hik.baslik()
 	if h:
+		gpt = false      # hile yalniz serbest oyunda: hikayeye tasinip kayda yazmasin
 		await hik.oyna()
 		if hik.rovans:      # Levy'yi yendin, okulda kaldin: dogrudan rovans
 			if await hik.okul(): hik.kaydi_sil()
@@ -229,6 +231,7 @@ func _process(d: float) -> void:
 	zaman += d
 	Ciz.k = int(zaman * 6.0); Ciz.kt = int(zaman * 10.0)
 	sars = move_toward(sars, 0.0, d * 2.2)
+	_gpt_isle(d)
 	gerilim = move_toward(gerilim, gerilim_h, d * 2.5)
 	flas = move_toward(flas, 0.0, d * 4.0)
 	position = ofs + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * sars * 9.0
@@ -451,6 +454,56 @@ func _liste_ac(ad: String) -> void:
 		ui.liste = [["Water x%d" % esya.water, "Magnus's water. Heals %d HP" % AYAR[zor].su, esya.water > 0], ["Clock x%d" % esya.clock, "A chess clock. The next attack runs out of time", esya.clock > 0],
 			["Book x%d" % esya.book, "A chess book. Slows the next attack", esya.book > 0], ["11 Bishops", "You do not need these", esya.bishops > 0]]
 
+var konami := ""; var gpt_yazi := 0.0; var gpt_kale := []; var gpt_t := 0.0; var gpt_s := 0.0; var gpt_bitti := false
+const GPT_SURE := 9.0
+func _konami_yer() -> bool: return (durum == D.SEC and not hikayede and sec_on < 0.0) or (durum == D.HIKAYE and hik != null and hik.e == hik.E.SOR and hik.soru == "How hard?")
+func _input(e: InputEvent) -> void:      # yukari yukari asagi asagi sol sag sol sag, geri, tamam
+	if not (e is InputEventKey) or not e.pressed or e.echo or not _konami_yer(): return
+	var t: int = e.physical_keycode; var c := ""
+	if t in [KEY_UP, KEY_W]: c = "U"
+	elif t in [KEY_DOWN, KEY_S]: c = "D"
+	elif t in [KEY_LEFT, KEY_A]: c = "L"
+	elif t in [KEY_RIGHT, KEY_D]: c = "R"
+	elif t in [KEY_X, KEY_SHIFT, KEY_ESCAPE, KEY_BACKSPACE]: c = "B"
+	elif t in [KEY_Z, KEY_ENTER, KEY_SPACE]: c = "A"
+	if c == "": return
+	konami = (konami + c).right(10)
+	if c == "B" and konami.ends_with("UUDDLRLRB"): get_viewport().set_input_as_handled()      # geri tusu menuden cikarmasin
+	elif c == "A" and konami == "UUDDLRLRBA":
+		get_viewport().set_input_as_handled(); konami = ""; gpt = not gpt; gpt_yazi = 2.6; flas = 0.7; flas_renk = Color.WHITE; ses.cal("onay" if gpt else "geri")
+func _gpt_ciz() -> void:      # yalniz yazi: acilinca ustte, acikken sag ust kosede
+	if gpt_yazi > 0.0:
+		var a := clampf(gpt_yazi, 0.0, 1.0); var y := "* ChatGPT joined the game." if gpt else "* ChatGPT left the game."
+		Ciz.yazi(ust, Vector2(288 - Ciz.en(y, 20) / 2, 14), y, 20, Color(1, 1, 1, a), 0.0, 0.0)
+	elif gpt: Ciz.yazi(ust, Vector2(568 - Ciz.en("ChatGPT", 16), 12), "ChatGPT", 16, Color(0.75, 0.75, 0.75, 0.9), 0.0, 0.0)
+	for k in gpt_kale:
+		var p: Vector2 = k.a.lerp(k.b, k.t) - Vector2(0, sin(k.t * PI) * 60.0)
+		ust.draw_set_transform(p, k.t * 9.0); ust.draw_texture_rect(ui.kucuk.r, Rect2(-10, -10, 20, 20), false, Color(1, 1, 1, 0.95)); ust.draw_set_transform(Vector2.ZERO)
+## Levy dovusunde: saldiri boyunca a1'den Levy'ye kale ucar; GPT_SURE saniye sonra oyun biter.
+func _gpt_isle(d: float) -> void:
+	gpt_yazi = maxf(0.0, gpt_yazi - d)
+	for k in gpt_kale:
+		k.t += d * 2.0
+		if k.t >= 1.0: levy.atil = 1.0; sars = maxf(sars, 0.25); if randf() < 0.3: ses.cal("darbe", randf_range(0.9, 1.3))
+	gpt_kale = gpt_kale.filter(func(k): return k.t < 1.0)
+	if not gpt or gpt_bitti or durum != D.SALDIRI: return
+	gpt_t += d; gpt_s -= d
+	if gpt_s <= 0.0:
+		gpt_s = 0.08; var hed: Vector2 = (balik.position if zor == 4 else levy.position) + Vector2(randf_range(-30, 30), randf_range(-20, 30))
+		gpt_kale.append({"a": kutu.dunya(Vector2(-kutu.boy.x / 2 + 12, kutu.boy.y / 2 - 12)), "b": hed, "t": 0.0}); if randf() < 0.35: ses.cal("firlat", randf_range(1.1, 1.5))
+	if gpt_t >= GPT_SURE: _gpt_son()
+const GPT_SON := ["* ChatGPT played Ra1. Again.\n* It does not have a rook on a1.", "* Levy: \"WHAT IS THIS? That's not\n   a legal move! GET OUT OF HERE!\"", "* %s resigns anyway."]
+func _gpt_son() -> void:
+	gpt_bitti = true; durum = D.BEKLE
+	if is_instance_valid(saldiri): uyari.s = null; yardim.s = null; saldiri.queue_free()
+	sah.aktif = false; levy.delirme = 0.0; ses.bitir(); await kutu.kapa(); ui.yaz("")
+	for l in GPT_SON: await _oku(l % _rakip() if "%s" in l else l)
+	var t := create_tween(); t.tween_property(self, "perde", 1.0, 1.2); await t.finished
+	durum = D.SON; _karart(); ses.cal("bir_sifir"); ara = {}
+	son = {"t": 0.0, "p": Vector2.ZERO, "a": 9, "sec": false, "i": 0, "l": ["Play again", "Difficulty", "Resign"]}
+	if hikayede: son.l = ["Continue"]
+	await _bekle(5.5)
+	son.sec = true
 func _unhandled_input(e: InputEvent) -> void:
 	if OS.has_feature("web") and not tiklandi:
 		if (e is InputEventMouseButton or e is InputEventKey or e is InputEventScreenTouch) and e.is_pressed(): tik.emit()
@@ -845,7 +898,7 @@ func _tur_arasi() -> void:
 func _carpisma(d: float) -> void:
 	if saldiri.siyir > 0.0 and sah.dokunulmaz <= 0.0:      # kil payi: yalniz TP verir, efekti yok (kullanici kapattirdi)
 		_tp(saldiri.siyir * 5.0 * d)
-	if saldiri.vurdu and sah.dokunulmaz <= 0.0:
+	if saldiri.vurdu and sah.dokunulmaz <= 0.0 and not gpt:
 		_can(-_hasar()); vur_say += 1
 		if zor == 4 and ui.can > 0 and mac_say <= 0.0: _mac("dusus" if can_bas - ui.can > 70 and randf() < 0.6 else "vur")
 		sah.dokunulmaz = 0.7; magnus.sars = 1.0; magnus.parlama = Color(1, 0.9, 0.9, 0.85); ui.vurus = 1.0; sars = maxf(sars, 0.5)
@@ -1001,6 +1054,7 @@ func _ust_ciz() -> void:
 	ust.draw_set_transform(Vector2.ZERO)
 	_pon_ok()
 	if durum == D.SEC: _sec_ciz()
+	_gpt_ciz()
 	if hazir: Ciz.yazi(ust, Vector2(288 - Ciz.en("READY", 84) / 2, 186), "READY", 84, Color8(255, 60, 40), 3.0, 2.0)
 	if durum in [D.GIRIS, D.KONUS]:
 		var gx := 130.0 if durum == D.GIRIS else 212.0
@@ -1035,6 +1089,7 @@ func _ust_ciz() -> void:
 			var yz := ["Draw by exhaustion" if son.has("yari") else ("%s wins by sacrifice" % load("res://betik/hikaye.gd").isim if hikayede else "Magnus wins by sacrifice"), "%s     Turns: %d     Accuracy: %.1f" % [ZOR_AD[zor], MOTOR_TUR, isabet.reduce(func(x, z): return x + z, 0.0) / maxi(1, isabet.size())] if son.has("yari") else "%s     Turns: %d     Pieces sacrificed: %d" % [ZOR_AD[zor], tur, feda_sayisi], "inspired by @rice.the.shoplifter"]
 			for i in 3:
 				var ya := clampf((son.t - 1.0 - i * 0.7) * 2.0, 0, 1); var by: float = [24.0, 18.0, 16.0][i]
+				if gpt_bitti: yz[0] = "ChatGPT wins by illegal moves"; yz[1] = "%s     Rooks from a1: too many" % ZOR_AD[zor]
 				if ya > 0.0: Ciz.yazi(ust, Vector2(288 - Ciz.en(yz[i], by) / 2, [172, 198, 304][i]), yz[i], by, Color(0.72, 0.64, 0.64, ya * (1.0 if i == 0 else 0.75)), i * 5.0)
 		if son.get("sec", false):
 			var sx := _son_x()

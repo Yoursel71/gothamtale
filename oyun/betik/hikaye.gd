@@ -28,6 +28,7 @@ var e := E.YOK; var t := 0.0
 var resim := TextureRect.new(); var gm := ShaderMaterial.new()
 var sec := 0; var kay := 0.0   # menude secilen ve imlecin yumusak yeri
 var hc := Vector2i.ZERO        # isim ekraninda secili kutu
+var izgara := false            # isim ekraninda oklarla geziliyor: Z/X tus gibi, harf degil
 var metin := ""; var harf := 0.0; var yer := "alt"; var perde_ses := 0.7; var gecildi := false
 var koc_i := 0; var koc_x := 25.5; var koc_v := 0.0; var kacir := 0.0
 var ders                       # ders.gd: David dovusu, yazisini burasi yazar
@@ -147,7 +148,7 @@ func serbest() -> bool:
 			if k == 1: break
 	return false
 func _acilis() -> void:
-	e = E.AD; t = 0.0; hc = Vector2i.ZERO; isim = ""; bitti = []; skor = {}
+	e = E.AD; t = 0.0; hc = Vector2i.ZERO; izgara = false; isim = ""; bitti = []; skor = {}
 	await onay
 	sv.ses.cal("onay"); e = E.YOK; resim.visible = false; await _sn(0.4)
 	metin = ""; e = E.YOK; await _sn(0.2)
@@ -221,7 +222,7 @@ func kapanis() -> bool:
 	await _soz("* You open your contacts.", 0.7)
 	await _kapa(); resim.visible = false
 	if dost_ad == "":      # adini oyuncu koyar (Miraz)
-		var ben := isim; isim = ""; ad_soru = "Who are you calling?"; e = E.AD; t = 0.0; hc = Vector2i.ZERO
+		var ben := isim; isim = ""; ad_soru = "Who are you calling?"; e = E.AD; t = 0.0; hc = Vector2i.ZERO; izgara = false
 		await onay
 		sv.ses.cal("onay"); dost_ad = isim; isim = ben; ad_soru = "What is your name?"; e = E.YOK; _kaydet(); await _sn(0.4)
 	await _ac("sabah")
@@ -247,18 +248,30 @@ func okul() -> bool:
 		if son == "mat" or hak == 1: break
 		sv.ses.calgi("hikaye", -12.0)
 		if await _sor("Checkmate.", [["Try One Last Time", "The last attempt."], ["Accept Defeat", "%s wins." % d]], 0) == 1: break
-	if son == "mat":      # ZAFER (Miraz'in sahnesi gelene kadar kisa)
+	if son == "mat":      # ZAFER: mat, el sikisma, eve yuruyus; acilistaki ego satirinin tersi
 		await _ac("mat_son"); sv.ses.sus(); sv.ses.cal("vurus")
 		await _soz("* Checkmate.", 0.6)
 		await _soz("* %s stares at the board." % d, 0.7)
 		await _soz("* %s: \"Okay. You actually got good.\"" % d, 1.0)
-	else:      # YENILGI
+		await _soz("* %s shakes your hand.\n* %s: \"Same time tomorrow?\"" % [d, d], 1.0)
+		await _kapa(); resim.visible = false
+		sv.ses.calgi("son", -8.0); await _ac("donus")
+		await _soz("* You walk home.", 0.7)
+		await _soz("* Your ego is right next to you.", 0.7)
+	else:      # YENILGI: acilis tekrar eder, oyunu ogrenmeye bastan baslarsin
 		await _ac("mat"); sv.ses.sus(); sv.ses.cal("vurus")
 		await _soz("* Checkmate.", 0.6)
 		await _soz("* %s: \"Good game, %s.\"" % [d, isim], 1.0)
-		await _soz("* You set up the pieces again.", 0.7)
+		await _kapa(); resim.visible = false
+		sv.ses.calgi("son", -8.0); await _ac("donus")
+		await _soz("* You walk home.", 0.7)
+		await _soz("* Your ego is a little behind you.", 0.7)
+		await _kapa(); resim.visible = false
+		await _ac("oda")
+		await _soz("* You pull out your phone.", 0.7)
+		await _soz("* You are going to learn this game.\n* Again.", 0.7)
 	await _kapa(); resim.visible = false
-	sv.ses.calgi("son", -8.0); await _sn(0.6)
+	await _sn(0.6)
 	await _soz("* The end.", 0.7)
 	metin = ""; e = E.YOK; await _sn(0.5); return true
 func _rovans_dovus(z: int) -> String:
@@ -320,10 +333,12 @@ func tus(ev: InputEventKey, ok: bool, iptal: bool, yon: Vector2i) -> void:
 		E.AD:
 			# klavyeden dogrudan yazilir (unicode dolu gelir); ekran tuslari ve oklar izgarada gezer
 			var c := char(ev.unicode).to_upper() if ev.unicode > 32 else ""
-			if c != "" and "ABCDEFGHIJKLMNOPQRSTUVWXYZ".contains(c): _yaz(c); hc = Vector2i(6, 3)
+			if izgara and ok and t >= 0.5: _kutu_bas()      # oklarla geziyorsa Z basar, X siler (harf yazmaz)
+			elif izgara and iptal and ev.physical_keycode != KEY_SHIFT: _sil()
+			elif c != "" and "ABCDEFGHIJKLMNOPQRSTUVWXYZ".contains(c): _yaz(c); hc = Vector2i(6, 3); izgara = false
 			elif ev.physical_keycode == KEY_BACKSPACE or (iptal and ev.physical_keycode != KEY_SHIFT): _sil()
 			elif yon != Vector2i.ZERO:
-				hc.y = posmod(hc.y + yon.y, 4)
+				izgara = ev.physical_keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]; hc.y = posmod(hc.y + yon.y, 4)
 				hc.x = posmod(hc.x + yon.x, 7); sv.ses.cal("sec")
 			elif ok and t >= 0.5: _kutu_bas()
 		E.SAHNE:
@@ -437,12 +452,14 @@ func _golgeli(p: Vector2, s: String, boy: float, r: Color, g := 1.8) -> void:
 func _mod_ciz() -> void:
 	var g := ease(clampf(t * 2.2, 0.0, 1.0), 0.3); var p0 := 1.0 - kay; var p1 := kay      # p: tarafin parlakligi
 	var ren := func(p: float) -> Color: return Color.WHITE * lerpf(0.34, 1.0, p) + Color(0, 0, 0, 1)
+	var kap := clampf((t - 100.0) * 2.4, 0.0, 1.0); kap = kap * kap * 700.0 if t >= 100.0 else 0.0      # secince kapanan tarafin yazisi da cizgiyle gider (Miraz'in buldugu: bir an takili kaliyordu)
+	var kap0 := -kap if sec == 1 else 0.0; var kap1 := kap if sec == 0 else 0.0
 	# sag: boss'lar, siyah zemin. Once o cizilir, sol taraf ustune biner
 	draw_rect(Rect2(-40, -40, 660, 400), Color.BLACK)
 	var bs := mod_sag.get_size() * 1.8; draw_texture_rect(mod_sag, Rect2(Vector2(roundf((330.0 - p1 * 3.0 + (1.0 - g) * 260.0) / 1.8) * 1.8, 262.0 - bs.y), bs), false, ren.call(p1))
 	var y := 18.0
-	for l in MOD[1][1].split("\n"): _golgeli(Vector2(392 + (1.0 - g) * 220.0, y), l, 20, SOLUK.lerp(BEYAZ, p1)); y += 16.0
-	_golgeli(Vector2(570.0 - Ciz.en(MOD[1][0], 58) + (1.0 - g) * 260.0, 308), MOD[1][0], 58, SOLUK.lerp(SARI, p1), 2.6)
+	for l in MOD[1][1].split("\n"): _golgeli(Vector2(392 + (1.0 - g) * 220.0 + kap1, y), l, 20, SOLUK.lerp(BEYAZ, p1)); y += 16.0
+	_golgeli(Vector2(570.0 - Ciz.en(MOD[1][0], 58) + (1.0 - g) * 260.0 + kap1, 308), MOD[1][0], 58, SOLUK.lerp(SARI, p1), 2.6)
 	# sol: hikaye, gri zemin
 	var kay0 := (1.0 - g) * -380.0
 	var pol := PackedVector2Array([Vector2(-420, 0), Vector2(_cizgi(0) + kay0, 0), Vector2(_cizgi(324) + kay0, 324), Vector2(-420, 324)]); var uv := PackedVector2Array()
@@ -452,9 +469,9 @@ func _mod_ciz() -> void:
 	if pr[2].x > mx + 1.0: draw_colored_polygon(pr, ren.call(p0), uv, mod_sol)      # Free Play secilince sol taraf kapanir
 	for q in [232.0, 239.2]: draw_colored_polygon(PackedVector2Array([Vector2(-420, q), Vector2(_cizgi(q) + kay0, q), Vector2(_cizgi(364) + kay0, 364), Vector2(-420, 364)]), Color(0, 0, 0, 0.45))      # yazinin arkasi
 	draw_line(Vector2(_cizgi(-40) + kay0, -40), Vector2(_cizgi(364) + kay0, 364), BEYAZ, 3.0)
-	_golgeli(Vector2(10 + kay0, 62), MOD[0][0], 74, SOLUK.lerp(SARI, p0), 2.6)
+	_golgeli(Vector2(10 + kay0 + kap0, 62), MOD[0][0], 74, SOLUK.lerp(SARI, p0), 2.6)
 	y = 254.0
-	for l in MOD[0][1].split("\n"): _golgeli(Vector2(12 + kay0, y), l, 23, SOLUK.lerp(BEYAZ, p0)); y += 20.0
+	for l in MOD[0][1].split("\n"): _golgeli(Vector2(12 + kay0 + kap0, y), l, 23, SOLUK.lerp(BEYAZ, p0)); y += 20.0
 func _logo(x: Texture2D, k: Array, m: Vector2, o: float, r: Color) -> void:      # siyah kenar, sonra harf
 	for q in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(1, 1), Vector2(-1, 1), Vector2(0, 2)]: draw_texture_rect_region(x, Rect2(m + q * o, Vector2(k[1], 26) * o), Rect2(k[0], 0, k[1], 26), Color(0, 0, 0, r.a))
 	draw_texture_rect_region(x, Rect2(m, Vector2(k[1], 26) * o), Rect2(k[0], 0, k[1], 26), r)
@@ -509,6 +526,7 @@ func _draw() -> void:
 				var kt: String = IZGARA[y][x] if x < IZGARA[y].length() else ("BACK" if x == 5 else "DONE")
 				var r := SARI if hc == Vector2i(x, y) else SOLUK; var boy := 28.0 if kt.length() == 1 else 19.0
 				_yazi(Vector2(288 + (x - 3) * 46.0 - Ciz.en(kt, boy) / 2, 186 + y * 34.0), kt, boy, Color(r, a))
+			if not sv.mobil.acik: _orta("Enter: done     Backspace: delete", 314, 16, Color(SOLUK, a * 0.8))      # klavyeyle yazinca Z/X harf olur
 		E.SAHNE:
 			if basildi >= 0.0 and yer == "sol" and resim.visible and int((t - basildi) * 12.0) % 2 == 0: draw_rect(Rect2(235, 245, 112, 26), Color(0, 0, 0, 0.75))
 			if yer == "sol" and resim.visible and gm.get_shader_parameter("isik") == 1.0:

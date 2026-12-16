@@ -9,7 +9,7 @@ const DUGME := ["FIGHT", "ACT", "ITEM", "MERCY", "DEFEND"]
 const UYARI0 := 0.62; const HIZ := 400.0      # seridin suresi, kalenin hizi
 const HIZLAR := {"b": 300.0, "q": 380.0, "r": 420.0}; const ZIPLA := 0.26
 const AT := [Vector2i(1, 2), Vector2i(2, 1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(2, -1), Vector2i(-1, -2), Vector2i(-2, -1)]
-const EK := {"david": [0.15, 0.3, 0.4], "sloane": [0.2, 0.4, 0.5], "ruben": [0.15, 0.25, 0.3], "magnus": [0.3, 0.5, 0.45], "arkadas": [0.25, 0.4, 0.5]}      # dalga basina ek saldiri olasiligi (zorluga gore)
+const EK := {"david": [0.15, 0.3, 0.4], "sloane": [0.2, 0.4, 0.5], "ruben": [0.15, 0.25, 0.3], "magnus": [0.3, 0.5, 0.45], "arkadas": [0.25, 0.35, 0.2]}      # dalga basina ek saldiri olasiligi (zorluga gore)
 const EK_TAS := ["s", "u", "b", "n", "q", "2b", "T", "E", "C"]
 const YENI := ["lift", "acik", "renk", "acmaz", "iz", "ziplat", "zug", "yildiz"]      # kocun kendi kurali: ustune ek saldiri binmez
 const ONE := [0.0, 0.7, 1.0]; const AT_BEK := [0.75, 0.66, 0.6]      # atin sana gore onune nisan almasi, ikinci ziplayista uyari payi (zorluga gore)
@@ -90,6 +90,7 @@ var dedi := []; var donuk := false; var torba := []; var tam := false; var ben_a
 var dost := 0                  # dostca ACT sayisi
 var uyari := UYARI0; var yavas := 1.0; var tempo := 1.0; var kos := Vector2.ZERO      # kos: sahin hizi, at onune atlar
 var yur := []                  # kare kare yuruyen taslar: fil, at, vezir (_plan)
+var gpt_kale := []; var gpt_s := 0.0; var ogretiyor := false      # ChatGPT modu: a1'den rakibe kale
 var alan := []; var iz_ac := false      # yanan kare kumeleri (renk, acmaz, zugzwang...), atlarin izi
 var piyon := {}; var sapka := 0.0; var fs := {}      # Sloane'un askidaki piyonu, Ruben'in sapkasi, Magnus'un karisik yatayi
 var ruh := BEYAZ; var ruh_yol := -1.0; var boss_x := 0.0; var boss_a := 1.0; var bar_a := 1.0; var deli: Sprite2D; var deli_s := 0.0; var delir := 0.0      # Magnus sonrasi sahneler
@@ -108,7 +109,8 @@ var sal := Vector2.ZERO; var sayilar := []; var ucan := {}; var z := 0.0
 signal secildi(ad)
 
 func kur(ad: String, zor: int) -> void:
-	kim = ad; K = KIM[ad]; zn = zor; Z = ZORLUK[zor].duplicate(); Z.vur += {"sloane": 1, "ruben": 1, "magnus": 3, "arkadas": 2}.get(ad, 0)      # CHECK'teki ATK 8/9/9/14/10
+	kim = ad; K = KIM[ad]; zn = zor; Z = ZORLUK[zor].duplicate(); Z.vur += {"sloane": 1, "ruben": 1, "magnus": 3, "arkadas": 2 if zor < 2 else 0}.get(ad, 0)      # CHECK'teki ATK 8/9/9/14
+	if ad == "arkadas": Z.can = maxi(Z.can, 40)      # rovansta olunce koc gibi affetmez, iki hakkin var: zorda da 4 darbe kaldirsin/10
 	if ad == "arkadas": K = _adla(KIM[ad].duplicate(true), hik.dost_ad.capitalize())      # adini oyuncu koyar
 	can = Z.can; can_y = can; d_can = K.can; d_can_y = d_can; uyari = UYARI0 * Z.uy; tempo = Z.tempo      # tempo: taslarin kendi hizi da zorlukla artar
 	boss = load("res://gorsel/hikaye/%s_yuz.png" % ad); boss_x = K.x
@@ -123,11 +125,12 @@ func oyna() -> void:
 	show_behind_parent = true; sec = 0; z_index = 0; sv.ses.calgi(kim, -8.0)
 	var w := create_tween(); w.tween_property(self, "gor", 1.0, 0.4); await w.finished
 	var n := 0
-	if kim == "david" and ogret and anlat: await _ogret(); n = 3
+	if kim == "david" and ogret and anlat: ogretiyor = true; await _ogret(); ogretiyor = false; n = 3
 	else:
 		izin = [0, 1, 2, 3, 4]
 		for l in _giris(): await _de(l)
 	while sonuc == "":
+		if d_can <= 0: sonuc = "mat"; await _bitis(); break      # ChatGPT'nin kaleleri bitirdi
 		await _tur(n); tur_no += 1
 		if sonuc != "": break
 		if yarida: await _saldiri(n); n = n + 1 if n < K.dalga.size() - 1 else 2
@@ -265,7 +268,7 @@ func _eylem(ad: String) -> void:
 		"act2":
 			tp -= 40.0; _yaz("* You step aside.\n* Your rook was right behind you."); await hik._sn(0.7); sr = 0.5; await _vur(35)
 			if d_can > 0 and not "kesif" in dedi: dedi.append("kesif"); await _de(K.kesif)
-			else: await _bitis()
+			elif d_can <= 0: await _bitis()      # mat sozu yalniz gercekten bitince (ikinci kesif sahte "mat" diyordu)
 		"act4":      # Miraz: yaridan sonra, muzik ve taslar yari hizda, canin %10'u; arkadas fark etmez
 			tp -= 50.0; yavas = 0.5; sv.ses.perde(0.5, 0.6); _yaz("* You concentrate.\n* Everything slows down."); await hik._sn(0.9); await _vur(int(K.can * 0.1))
 			if d_can <= 0: await _bitis()
@@ -293,7 +296,7 @@ func tus(ok: bool, iptal: bool, yon: Vector2i) -> void:
 		if ok and nis.x > 1.2: durdu.emit()
 	elif durum == "liste":
 		if yon.y != 0: l_sec = posmod(l_sec + yon.y, liste.size()); sv.ses.cal("sec")
-		elif yon.x != 0 and liste.size() > 3: l_sec = 3 if l_sec < 3 else 0; sv.ses.cal("sec")
+		elif yon.x != 0 and liste.size() > 3: l_sec = mini(l_sec + 3, liste.size() - 1) if l_sec < 3 else l_sec - 3; sv.ses.cal("sec")      # ayni satirdaki karsi sutun
 		elif ok:
 			if liste[l_sec][2]: sv.ses.cal("onay"); secildi.emit(("act%d" if sec == 1 else "item%d") % l_sec)
 			else: sv.ses.cal("geri")
@@ -323,14 +326,15 @@ func _saldiri(n: int) -> void:
 		sv.sah.itki = Vector2.ZERO; oyun = true; atil = 1.0
 		var zs := 0.0; var i := 0; var l: Array = K.donus if n < 0 else K.dalga[n]; var ekler := []
 		var ek_s: float = EK.get(kim, EK.sloane)[zn]; var havuz := _ek_havuz()
-		while can > 0 and (i < l.size() or not ekler.is_empty() or not (tas.is_empty() and yur.is_empty() and piyon.is_empty() and fs.is_empty() and alan.is_empty() and suru.n == 0)):
+		while can > 0 and d_can > 0 and (i < l.size() or not ekler.is_empty() or not (tas.is_empty() and yur.is_empty() and piyon.is_empty() and fs.is_empty() and alan.is_empty() and suru.n == 0)):
 			await get_tree().process_frame; zs += get_process_delta_time() * Z.hiz * yavas
 			while i < l.size() and zs >= l[i][0]:
 				_at(l[i][1]); i += 1
 				if randf() < ek_s and not l[i - 1][1] in YENI: ekler.append([zs + randf_range(0.25, 0.6), havuz.pick_random()])      # ust uste binen ikinci saldiri: kacacak bos yer azalsin
 			while not ekler.is_empty() and zs >= ekler[0][0] and not alan.any(func(a): return a.tek): _at(ekler.pop_front()[1])
 		oyun = false; sapka = 0.0
-		if can <= 0: sv.ses.perde(0.55, 0.7); sv.ses.cal("sah_kiril"); sr = 0.6; tas = []; yur = []; piyon = {}; fs = {}; alan = []; await hik._sn(0.8)
+		if can <= 0: sv.ses.perde(0.55, 0.7); sv.ses.cal("sah_kiril"); sr = 0.6; await hik._sn(0.8)
+		tas = []; yur = []; piyon = {}; fs = {}; alan = []; suru.n = 0      # dalga yarida bittiyse (mat) taslar ekranda donmasin
 		sv.ses.cal("kutu_kapa")
 		w = create_tween().set_parallel(); w.tween_property(self, "k_ol", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN); w.tween_property(self, "k_aci", 2.6, 0.35).set_ease(Tween.EASE_IN)
 		await w.finished
@@ -566,6 +570,10 @@ func _process(d: float) -> void:
 	atil = move_toward(atil, 0.0, d * 3.5); d_kac = move_toward(d_kac, 0.0, d * 3.0); d_flas = move_toward(d_flas, 0.0, d * 4.0); b_flas = move_toward(b_flas, 0.0, d * 2.5)
 	sr = move_toward(sr, 0.0, d * 2.2); sal = (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * sr * 9.0 / 1.8).round() * 1.8
 	for s in sayilar: s.t += d
+	for k in gpt_kale:
+		k.t += d * 2.0
+		if k.t >= 1.0 and d_can > 0 and oyun: d_can = maxi(0, d_can - maxi(1, ceili(K.can / 55.0))); d_flas = 0.5; d_kac = 0.6; if randf() < 0.3: sv.ses.cal("darbe", randf_range(0.9, 1.3))
+	gpt_kale = gpt_kale.filter(func(k): return k.t < 1.0)
 	sayilar = sayilar.filter(func(s): return s.t < 1.0)
 	if not ucan.is_empty(): ucan.t += d
 	if durum == "nisan":
@@ -589,6 +597,9 @@ func _process(d: float) -> void:
 		yur = yur.filter(func(y): return not y.bit)
 		if not fs.is_empty(): _fs_isle(d * yavas * tempo)
 		_alan_isle(d)
+		if sv.gpt and not ogretiyor and d_can > 0:
+			gpt_s -= d
+			if gpt_s <= 0.0: gpt_s = 0.09; gpt_kale.append({"a": ORTA - BOY / 2 + Vector2(KARE / 2, BOY.y - KARE / 2), "b": Vector2(boss_x + randf_range(30, 90), randf_range(70, 150)), "t": 0.0}); if randf() < 0.3: sv.ses.cal("firlat", randf_range(1.1, 1.5))
 		sapka = maxf(0.0, sapka - d)
 		if suru.n > 0:
 			suru.t -= d * yavas * tempo
@@ -606,7 +617,7 @@ func _process(d: float) -> void:
 		deli.position = Vector2(lerpf(486.0, 466.0, delir), lerpf(135.0, 112.0, delir)); deli.material.set_shader_parameter("guc", delir); deli.material.set_shader_parameter("normal_oran", clampf(1.0 - delir * 1.3, 0.0, 1.0)); deli.material.set_shader_parameter("k", float(Ciz.kt % 50))
 	queue_redraw()
 func _deg(k: Dictionary, u: float, d: float, hava := false) -> void:      # degdi mi, siyirdi mi
-	if dokunulmaz > 0.0: return
+	if dokunulmaz > 0.0 or sv.gpt: return
 	if u < 12.5 and not hava:
 		var h := int(Z.vur) / (2 if rok else 1)
 		can = maxi(0, can - h); toplam_vurulma += 1; dokunulmaz = 0.9; sr = 0.35; b_flas = 1.0; sv.ses.cal("hasar"); sv.mobil.titre(45); _sayi(Vector2(124, 108), str(h), Color8(255, 240, 240))
@@ -678,6 +689,7 @@ func _draw() -> void:
 		var dis := maxf(maxf(-y.p.x, y.p.x - BOY.x), maxf(-y.p.y, y.p.y - BOY.y)); var a := clampf(1.0 - dis / 18.0, 0.0, 1.0) * (clampf(y.t * 5.0, 0.0, 1.0) if y.ilk else 1.0)
 		if sapka > 0.0: a *= 0.35
 		_tas(y.r, ORTA - BOY / 2 + y.p - Vector2(0, y.h), a)
+	for k in gpt_kale: _tas("r", k.a.lerp(k.b, k.t) - Vector2(0, sin(k.t * PI) * 50.0), 0.95)
 	for a in alan:      # acik hattaki kale, acmazdaki fil, yildizdaki vezir
 		if a.t < 0.0: continue
 		for q in a.rp: _tas(a.r, ORTA - BOY / 2 + _mer(q), clampf((a.t - a.uy * 0.4) * 4.0, 0.0, 0.5 if a.get("desen", "") == "yildiz" else 1.0))      # vezir sahini ortmesin
