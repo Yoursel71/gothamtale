@@ -220,6 +220,7 @@ func kapanis() -> bool:
 	await _ac("sabah")
 	await _soz("* The next morning.", 0.7)
 	await _soz("* You open your contacts.", 0.7)
+	if dost_ad == "": await _soz("* You look for the friend who beat you\n  in four moves.", 0.7)      # isim sorusu kimi sordugunu belli etsin
 	await _kapa(); resim.visible = false
 	if dost_ad == "":      # adini oyuncu koyar (Miraz)
 		var ben := isim; isim = ""; ad_soru = "Who are you calling?"; e = E.AD; t = 0.0; hc = Vector2i.ZERO; izgara = false

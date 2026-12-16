@@ -75,7 +75,7 @@ const KIM := {
 			[[0.3, "F"], [3.8, "yildiz"]],
 			[[0.3, "zug"], [2.8, "q"], [3.6, "2b"], [4.6, "yildiz"], [5.4, "s"]],
 			[[0.3, "F"], [3.0, "yildiz"], [4.2, "N"], [5.0, "lift"]],
-			[[0.3, "Q"], [1.2, "yildiz"], [2.4, "zug"], [5.0, "renk"]],
+			[[0.3, "Q"], [1.2, "yildiz"], [3.6, "zug"], [6.2, "renk"]],
 			[[0.3, "G"], [2.4, "yildiz"], [3.2, "acmaz"], [5.0, "F"]],
 			[[0.3, "zug"], [2.8, "Q"], [3.4, "yildiz"], [4.4, "ziplat"], [8.0, "Z"]]],
 		"sira": ["* Magnus moves instantly.", "* Magnus yawns.", "* Magnus shuffles the back rank.", "* Magnus is actually thinking now."],
