@@ -607,7 +607,7 @@ func _process(d: float) -> void:
 		if not piyon.is_empty():
 			piyon.t += d
 			if piyon.get("fil", 99.0) < piyon.t: piyon.fil = 99.0; _fil(piyon.k, Vector2i([-1, 1].pick_random(), [-1, 1].pick_random()), 0)
-			if yer.distance_to(_mer(piyon.k)) < 16.0: piyon = {}; _tp(12.0); sv.ses.cal("iyilesme", 1.3); var h := mini(6, d_can - 1); d_can -= h; d_flas = 1.0; _sayi(Vector2(boss_x + 48.0, 84), str(h), BEYAZ)
+			if yer.distance_to(_mer(piyon.k)) < 16.0: piyon = {}; _tp(12.0); sv.ses.cal("iyilesme", 1.3); var h := clampi(d_can - 1, 0, 6); d_can -= h; d_flas = 1.0; _sayi(Vector2(boss_x + 48.0, 84), str(h), BEYAZ)
 			elif piyon.t > piyon.sure:      # askida kaldi: Sloane alir
 				piyon = {}; var ar := 2 if yarida else 6; d_can = mini(K.can, d_can + ar); sv.ses.cal("yut"); _sayi(Vector2(boss_x + 48.0, 84), "+%d" % ar, BEYAZ)
 		tas = tas.filter(func(k): return k.t < uyari + (BOY.x if not k.dik else BOY.y) / HIZ + 0.3)
