@@ -250,7 +250,7 @@ func okul() -> bool:
 		sv.ses.calgi("hikaye", -12.0)
 		if await _sor("Checkmate.", [["Try One Last Time", "The last attempt."], ["Accept Defeat", "%s wins." % d]], 0) == 1: break
 	if son == "mat":      # ZAFER: mat, el sikisma, eve yuruyus; acilistaki ego satirinin tersi
-		await _ac("okul"); sv.ses.sus(); sv.ses.cal("vurus")      # Miraz: rovans okulda, acilisin ic mekan resimleri degil
+		await _ac("okul_zafer"); sv.ses.sus(); sv.ses.cal("vurus")      # Miraz: rovans okulda, acilisin ic mekan resimleri degil
 		await _soz("* Checkmate.", 0.6)
 		await _soz("* %s stares at the board." % d, 0.7)
 		await _soz("* %s: \"Okay. You actually got good.\"" % d, 1.0)
@@ -260,7 +260,7 @@ func okul() -> bool:
 		await _soz("* You walk home.", 0.7)
 		await _soz("* Your ego is right next to you.", 0.7)
 	else:      # YENILGI: acilis tekrar eder, oyunu ogrenmeye bastan baslarsin
-		await _ac("okul"); sv.ses.sus(); sv.ses.cal("vurus")
+		await _ac("okul_yenilgi"); sv.ses.sus(); sv.ses.cal("vurus")
 		await _soz("* Checkmate.", 0.6)
 		await _soz("* %s: \"Good game, %s.\"" % [d, isim], 1.0)
 		await _kapa(); resim.visible = false
