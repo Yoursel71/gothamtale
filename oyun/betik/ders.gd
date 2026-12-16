@@ -9,75 +9,76 @@ const DUGME := ["FIGHT", "ACT", "ITEM", "MERCY", "DEFEND"]
 const UYARI0 := 0.62; const HIZ := 400.0      # seridin suresi, kalenin hizi
 const HIZLAR := {"b": 300.0, "q": 380.0, "r": 420.0}; const ZIPLA := 0.26
 const AT := [Vector2i(1, 2), Vector2i(2, 1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(2, -1), Vector2i(-1, -2), Vector2i(-2, -1)]
-const EK := {"david": [0.15, 0.3, 0.4], "sloane": [0.2, 0.4, 0.5], "ruben": [0.15, 0.25, 0.3], "magnus": [0.3, 0.5, 0.45], "arkadas": [0.25, 0.35, 0.2]}      # dalga basina ek saldiri olasiligi (zorluga gore)
+const EK := {"david": [0.0, 0.0, 0.0], "sloane": [0.0, 0.0, 0.0], "ruben": [0.0, 0.0, 0.0], "magnus": [0.0, 0.0, 0.0], "arkadas": [0.0, 0.0, 0.0]}      # dalga basina ek saldiri olasiligi (zorluga gore)
 const EK_TAS := ["s", "u", "b", "n", "q", "2b", "T", "E", "C"]
 const YENI := ["lift", "acik", "renk", "acmaz", "iz", "ziplat", "zug", "yildiz"]      # kocun kendi kurali: ustune ek saldiri binmez
 const ONE := [0.0, 0.7, 1.0]; const AT_BEK := [0.75, 0.66, 0.6]      # atin sana gore onune nisan almasi, ikinci ziplayista uyari payi (zorluga gore)
 ## Easy, Medium, Hard (Miraz: kolayda daha cok can ve sifa)
-const ZORLUK := [{"can": 60, "vur": 6, "uy": 1.05, "hiz": 1.0, "tempo": 1.0, "su": 30}, {"can": 40, "vur": 8, "uy": 0.82, "hiz": 1.2, "tempo": 1.15, "su": 20}, {"can": 30, "vur": 10, "uy": 0.78, "hiz": 1.3, "tempo": 1.2, "su": 14}]      # Levy dovusune yakin olsun: insan hizindaki bot saldiri basina ~1 kez vurulsun
+const ZORLUK := [{"can": 60, "vur": 6, "uy": 1.05, "hiz": 1.0, "tempo": 1.0, "su": 30}, {"can": 40, "vur": 8, "uy": 0.9, "hiz": 1.0, "tempo": 1.0, "su": 20}, {"can": 30, "vur": 10, "uy": 0.85, "hiz": 1.1, "tempo": 1.05, "su": 14}]      # Levy dovusune yakin olsun: insan hizindaki bot saldiri basina ~1 kez vurulsun
 ## dalga: [saniye, ad]. Kale: s sahin satiri, u sutunu, S/U tek bosluklu duvar. Fil: b, 2b cift, B duvardan seker. P: kurtarilacak piyon.
 ## At: n uc, N bes ziplayis, C catal (inip butun L karelerine birden atlar); H sapka, uyarilar soluklasir. 4b: dort fil caprazdan sana. Vezir: q, Q. F: freestyle, karisik son yatay sirayla saldirir.
 const KIM := {
 	"david": {"ad": "DAVID", "can": 90, "x": 422.0, "bilgi": ["* DAVID: ATK 8  DEF 5\n* Your first coach. Very patient."],
-		"yari": ["* David: \"Okay. No more easy ones.\"", "* David: \"This is called a ladder.\n   Let it pass, then step behind it.\""], "donus": [[0.3, "L"], [3.3, "lift"], [4.4, "acik"], [4.8, "R"], [6.4, "lift"]],
+		"yari": ["* David: \"Okay. No more easy ones.\"", "* David: \"This is called a ladder.\n   Let it pass, then step behind it.\""], "donus": [[0.3, "L"], [3.6, "lift"], [5.6, "acik"]],
 		"dalga": [
 			[[0.3, "s"], [1.5, "s"], [2.7, "s"], [3.8, "u"], [4.8, "u"]],
 			[[0.3, "s"], [1.2, "u"], [2.1, "s"], [3.0, "u"], [3.8, "s"], [4.6, "u"], [5.4, "s"]],
-			[[0.3, "s"], [0.3, "u"], [1.6, "lift"], [2.9, "S"], [4.0, "acik"], [4.4, "s"], [5.4, "lift"]],
-			[[0.3, "acik"], [0.6, "lift"], [2.0, "T"], [2.9, "lift"], [3.8, "U"], [4.35, "U"], [4.9, "U"], [5.7, "s"]],
-			[[0.3, "acik"], [1.4, "acik"], [1.8, "lift"], [3.0, "S"], [3.6, "lift"], [4.6, "T"], [5.0, "acik"], [5.4, "lift"]]],
+			[[0.3, "s"], [1.8, "lift"], [4.2, "u"]],
+			[[0.3, "acik"], [2.6, "acik"], [4.6, "lift"]],
+			[[0.3, "lift"], [2.2, "T"], [4.0, "acik"]],
+			[[0.3, "acik"], [2.0, "lift"], [4.0, "S"], [5.8, "lift"]]],
 		"sira": ["* David waits for your move.", "* David likes this position.", "* David straightens his pieces.", "* It's your move.", "* David: \"Lock in.\""],
 		"feda": "* David: \"Brave.\n   Was that on purpose?\"", "kesif": "* David: \"Oh! Nice one.\"", "red": "* David: \"Not yet. Ask me\n   when you're winning.\"",
 		"dost": ["Ask", "Ask him about rooks", ["* You ask why rooks start in the corner.\n* David loves that question.", "* You ask about open files.\n* He draws you a diagram.", "* You ask what castling is for.\n* David: \"Safety first!\"", "* You ask if you're getting better.\n* David: \"Way better.\""]],
 		"olum": ["* David: \"Checkmate. Happens to everyone.\n   Let's go again.\""], "ders": "how the rook moves",
 		"mat": ["* David: \"And that's checkmate.\n   Yours, this time!\""], "baris": ["* David: \"A draw? Sure, I'll take it.\""]},
 	"sloane": {"ad": "SLOANE", "can": 130, "x": 436.0, "bilgi": ["* SLOANE: ATK 9  DEF 7\n* Strict. Keeps notes on you."],
-		"yari": ["* Sloane closes her notebook."], "donus": [[0.3, "D"], [1.3, "acmaz"], [1.6, "D"], [2.6, "K"], [3.4, "renk"], [5.8, "4b"]],
+		"yari": ["* Sloane closes her notebook."], "donus": [[0.3, "D"], [2.6, "acmaz"], [4.6, "renk"]],
 		"dalga": [
-			[[0.3, "b"], [1.1, "renk"], [3.4, "2b"], [4.2, "b"]],
-			[[0.3, "P"], [0.4, "acmaz"], [1.0, "2b"], [2.0, "B"], [2.8, "acmaz"], [3.3, "P"], [3.6, "2b"], [4.4, "B"]],
-			[[0.3, "renk"], [2.8, "acmaz"], [3.2, "2b"], [4.0, "4b"], [4.6, "B"]],
-			[[0.3, "acmaz"], [0.5, "acmaz"], [1.2, "2b"], [1.8, "P"], [2.5, "renk"], [4.8, "K"], [5.4, "B"]],
-			[[0.3, "acmaz"], [0.9, "renk"], [3.2, "B"], [3.6, "4b"], [4.3, "acmaz"], [4.7, "2b"], [5.5, "renk"]]],
+			[[0.3, "b"], [1.8, "renk"], [4.0, "2b"]],
+			[[0.3, "acmaz"], [2.4, "2b"], [4.0, "acmaz"]],
+			[[0.3, "renk"], [2.6, "P"], [3.8, "B"]],
+			[[0.3, "acmaz"], [2.2, "renk"], [4.6, "4b"]],
+			[[0.3, "4b"], [2.2, "acmaz"], [4.2, "renk"]]],
 		"sira": ["* Sloane checks her notes.", "* Sloane points at one of your pieces.", "* One of your pieces is hanging.", "* Sloane taps her pen."],
 		"feda": "* Sloane: \"That was hanging anyway.\"", "kesif": "* Sloane crosses something out.", "red": "* Sloane: \"No. You're still\n   hanging pieces.\"",
 		"dost": ["Protect", "Defend every piece you have", ["* You check every piece twice.\n* Sloane: \"Good. Do that every move.\"", "* You move a pawn out of danger.\n* Sloane nods.", "* You look at the whole board.\n* Sloane: \"Finally.\"", "* Nothing of yours is hanging.\n* Sloane puts her pen down."]],
 		"olum": ["* Sloane: \"You hung your king.\n   From the top.\""], "ders": "how the bishop moves",
 		"mat": ["* Sloane: \"I had that square covered.\"", "* She didn't."], "baris": ["* Sloane: \"Fine. A draw.\n   You actually checked your pieces.\""]},
 	"ruben": {"ad": "RUBEN", "can": 130, "x": 416.0, "bilgi": ["* RUBEN: ATK 9  DEF 4\n* The hat is worth three points."],
-		"yari": ["* Ruben: \"I brought a second hat.\""], "donus": [[0.3, "H"], [0.5, "W"], [2.4, "iz"], [2.6, "C"], [3.8, "ziplat"], [6.4, "C"]],
+		"yari": ["* Ruben: \"I brought a second hat.\""], "donus": [[0.3, "H"], [0.5, "W"], [3.0, "ziplat"], [5.6, "C"]],
 		"dalga": [
-			[[0.3, "n"], [1.0, "ziplat"], [4.4, "C"], [5.4, "N"]],
-			[[0.3, "iz"], [2.4, "ziplat"], [5.6, "C"], [6.4, "n"]],
-			[[0.3, "H"], [0.5, "iz"], [1.6, "C"], [3.0, "ziplat"], [6.4, "C"]],
-			[[0.3, "iz"], [0.6, "N"], [1.0, "N"], [2.4, "ziplat"], [5.6, "C"], [6.2, "C"]],
-			[[0.3, "iz"], [0.5, "N"], [1.6, "C"], [2.4, "ziplat"], [5.4, "H"], [5.6, "C"], [6.4, "N"], [6.8, "C"]]],
+			[[0.3, "n"], [1.8, "ziplat"], [4.6, "C"]],
+			[[0.3, "iz"], [3.0, "ziplat"]],
+			[[0.3, "H"], [0.5, "C"], [2.6, "ziplat"], [5.2, "n"]],
+			[[0.3, "iz"], [2.8, "C"], [4.4, "ziplat"]],
+			[[0.3, "C"], [2.0, "iz"], [4.6, "ziplat"]]],
 		"sira": ["* Ruben hums something.", "* Ruben isn't watching the clock.", "* Ruben spins a knight on the table.", "* Ruben fixes his hat."],
 		"feda": "* Ruben: \"Easy come, easy go.\"", "kesif": "* Ruben: \"Whoa. Okay.\"", "red": "* Ruben: \"A draw? We just sat down.\"",
 		"dost": ["Relax", "Lean back. It's only a game", ["* You lean back in your chair.\n* Ruben: \"There you go.\"", "* You breathe out.\n* Ruben tips his hat.", "* You put your feet on the table.\n* Ruben: \"Not that relaxed.\"", "* You stop worrying about the clock.\n* Ruben: \"That's the spirit.\""]],
 		"olum": ["* Ruben: \"Mate. No big deal.\n   Run it back?\""], "ders": "how the knight moves",
 		"mat": ["* Ruben looks at the board\n  for a long time.", "* Ruben: \"Ha! Didn't see that one.\""], "baris": ["* Ruben: \"Draw? Sure. Chill game.\""]},
 	"arkadas": {"ad": "%s", "can": 150, "x": 430.0, "bilgi": ["* %s: ATK 10  DEF 8\n* Beat you in four moves."],
-		"yari": ["* %s stops smiling."], "donus": [[0.3, "L"], [2.8, "yildiz"], [3.8, "4b"], [4.6, "lift"], [5.6, "C"]],
+		"yari": ["* %s stops smiling."], "donus": [[0.3, "L"], [3.4, "yildiz"], [5.2, "lift"]],
 		"dalga": [
-			[[0.3, "s"], [1.0, "b"], [1.8, "lift"], [3.2, "n"], [3.8, "2b"]],
-			[[0.3, "renk"], [2.8, "C"], [3.6, "S"], [4.4, "n"]],
-			[[0.3, "q"], [1.4, "yildiz"], [2.6, "N"], [3.0, "lift"], [4.2, "C"], [5.0, "u"]],
-			[[0.3, "Q"], [1.0, "acik"], [1.6, "C"], [2.6, "yildiz"], [3.8, "2b"], [4.6, "T"]],
-			[[0.3, "B"], [0.8, "C"], [1.6, "renk"], [4.0, "q"], [4.6, "yildiz"], [5.6, "S"]]],
+			[[0.3, "s"], [1.6, "lift"], [3.6, "n"]],
+			[[0.3, "renk"], [2.8, "C"], [4.4, "S"]],
+			[[0.3, "q"], [2.0, "yildiz"], [3.8, "lift"]],
+			[[0.3, "acik"], [2.2, "Q"], [4.4, "yildiz"]],
+			[[0.3, "B"], [2.0, "renk"], [4.2, "yildiz"]]],
 		"sira": ["* %s cracks his knuckles.", "* %s hits the clock too hard.", "* %s: \"Your move.\"", "* %s isn't blinking."],
 		"feda": "* %s: \"Thanks for the pawn.\"", "kesif": "* %s: \"Wait, what?\"", "red": "* %s: \"No draws. Play.\"",
 		"dost": ["Talk", "Tell him where you learned", ["* You tell him about the app.\n* He laughs.", "* You tell him about Magnus.\n* He doesn't believe you.", "* You tell him about Levy.\n* He believes you even less."]],
 		"olum": ["* %s: \"Four moves again?\""], "ders": "", "mat": [], "baris": [], "yenik": []},
 	"magnus": {"ad": "MAGNUS", "can": 170, "x": 430.0, "bilgi": ["* MAGNUS: ATK 14  DEF 14\n* World No. 1. Bored of chess."],
-		"yari": ["* Magnus: \"Didn't see that coming.\""], "donus": [[0.3, "zug"], [2.8, "X"], [6.6, "yildiz"], [7.2, "G"]],
+		"yari": ["* Magnus: \"Didn't see that coming.\""], "donus": [[0.3, "zug"], [2.8, "X"], [6.6, "yildiz"]],
 		"dalga": [
 			[[0.3, "F"], [3.8, "yildiz"]],
-			[[0.3, "zug"], [2.8, "q"], [3.6, "2b"], [4.6, "yildiz"], [5.4, "s"]],
-			[[0.3, "F"], [3.0, "yildiz"], [4.2, "N"], [5.0, "lift"]],
-			[[0.3, "Q"], [1.2, "yildiz"], [3.6, "zug"], [6.2, "renk"]],
-			[[0.3, "G"], [2.4, "yildiz"], [3.2, "acmaz"], [5.0, "F"]],
-			[[0.3, "zug"], [2.8, "Q"], [3.4, "yildiz"], [4.4, "ziplat"], [8.0, "Z"]]],
+			[[0.3, "zug"], [2.8, "q"], [4.8, "yildiz"]],
+			[[0.3, "F"], [3.4, "yildiz"]],
+			[[0.3, "Q"], [3.6, "zug"], [6.0, "renk"]],
+			[[0.3, "G"], [2.6, "yildiz"], [4.4, "acmaz"]],
+			[[0.3, "zug"], [2.8, "Q"], [5.2, "yildiz"]]],
 		"sira": ["* Magnus moves instantly.", "* Magnus yawns.", "* Magnus shuffles the back rank.", "* Magnus is actually thinking now."],
 		"feda": "* Magnus: \"Interesting.\"", "kesif": "* Magnus sits up straight.", "red": "* Magnus: \"No. Keep going.\"",
 		"dost": ["Talk", "Ask him about chess", ["* You ask why he wants to stop.\n* Magnus: \"I've seen it all.\"", "* You ask about freestyle chess.\n* Magnus: \"There I actually have to think.\"", "* You tell him you lost in four moves.\n* Magnus laughs.", "* You ask who invented freestyle.\n* Magnus: \"Fischer.\"", "* You ask what he would do in your place.\n* Magnus: \"Resign.\""]],
@@ -88,6 +89,7 @@ var kim := "david"; var K: Dictionary; var Z: Dictionary; var kalan := []      #
 var ogret := true              # serbest oyunda David ders anlatmaz
 var dedi := []; var donuk := false; var torba := []; var tam := false; var ben_ad := ""; var kapi := 0; var anlat := true; var yarida := false; var son_vur := 0; var olum_no := 0; var ilk_vur := 0; var siyir := 0.0; var suru := {"n": 0, "t": 0.0}; var sr := 0.0; var zn := 1; var sonuc := ""                # mat | baris
 var dost := 0                  # dostca ACT sayisi
+var odak := 0.0; var bulan: Array[ColorRect] = []; var yuz_r := Rect2()      # Concentrate: yuz ve kutu bulanir, titrer
 var uyari := UYARI0; var yavas := 1.0; var tempo := 1.0; var kos := Vector2.ZERO      # kos: sahin hizi, at onune atlar
 var yur := []                  # kare kare yuruyen taslar: fil, at, vezir (_plan)
 var gpt_kale := []; var gpt_s := 0.0; var ogretiyor := false      # ChatGPT modu: a1'den rakibe kale
@@ -328,10 +330,11 @@ func _saldiri(n: int) -> void:
 		var ek_s: float = EK.get(kim, EK.sloane)[zn]; var havuz := _ek_havuz()
 		while can > 0 and d_can > 0 and (i < l.size() or not ekler.is_empty() or not (tas.is_empty() and yur.is_empty() and piyon.is_empty() and fs.is_empty() and alan.is_empty() and suru.n == 0)):
 			await get_tree().process_frame; zs += get_process_delta_time() * Z.hiz * yavas
+			if i < l.size() and zs >= l[i][0] and i > 0 and not (alan.is_empty() and (not l[i][1] in YENI or (tas.is_empty() and yur.is_empty() and suru.n == 0))): zs = l[i][0]      # Miraz/kullanici: ust uste yigilmasin, siradaki bekler
 			while i < l.size() and zs >= l[i][0]:
 				_at(l[i][1]); i += 1
 				if randf() < ek_s and not l[i - 1][1] in YENI: ekler.append([zs + randf_range(0.25, 0.6), havuz.pick_random()])      # ust uste binen ikinci saldiri: kacacak bos yer azalsin
-			while not ekler.is_empty() and zs >= ekler[0][0] and not alan.any(func(a): return a.tek): _at(ekler.pop_front()[1])
+			while not ekler.is_empty() and zs >= ekler[0][0] and alan.is_empty(): _at(ekler.pop_front()[1])
 		oyun = false; sapka = 0.0
 		if can <= 0: sv.ses.perde(0.55, 0.7); sv.ses.cal("sah_kiril"); sr = 0.6; await hik._sn(0.8)
 		tas = []; yur = []; piyon = {}; fs = {}; alan = []; suru.n = 0      # dalga yarida bittiyse (mat) taslar ekranda donmasin
@@ -391,11 +394,11 @@ func _at(ad: String) -> void:
 			piyon = {"k": q, "t": 0.0, "sure": 2.5 * Z.uy}
 		"H": sapka = 3.4
 		"lift": _yuru("r", Vector2i(-1 if yer.x > BOY.x / 2 else 8, _kare().y), 2)      # kale kaldirma: senin yatayindan gelir, sutununda durur, sonra o sutunu biner
-		"acik": var c := _kare().x; _alan_ekle([], 0.0, 1.25, 2.6, "r", [Vector2i(c, 0)], {"sutun": c})      # acik hat: sutun bir sure kapali kalir
-		"renk": for a in 3: _alan_ekle([], -0.85 * Z.uy * a, 0.95, 0.3, "", [], {"desen": "renk"})      # renk kompleksi: durdugun rengin butun kareleri
-		"acmaz": _alan_ekle([], 0.0, 1.2, 2.8, "b", [], {"desen": "acmaz"})      # acmaz: uzun bir capraz kapali kalir
+		"acik": var c := _kare().x; _alan_ekle([], 0.0, 1.25, 1.6, "r", [Vector2i(c, 0)], {"sutun": c})      # acik hat: sutun bir sure kapali kalir
+		"renk": for a in 2: _alan_ekle([], -0.85 * Z.uy * a, 0.95, 0.3, "", [], {"desen": "renk"})      # renk kompleksi: durdugun rengin butun kareleri
+		"acmaz": _alan_ekle([], 0.0, 1.2, 1.8, "b", [], {"desen": "acmaz"})      # acmaz: uzun bir capraz kapali kalir
 		"iz": iz_ac = true; suru = {"n": 5, "t": 0.0}      # bu dalgada atlarin indigi kareler yanik kalir
-		"ziplat": for a in 3: _alan_ekle([], -1.25 * Z.uy * a, 1.55, 0.3, "", [], {"desen": "ziplat"})      # cevren yanar, guvenli yer at sicrayisi uzakliginda
+		"ziplat": for a in 2: _alan_ekle([], -1.25 * Z.uy * a, 1.55, 0.3, "", [], {"desen": "ziplat"})      # cevren yanar, guvenli yer at sicrayisi uzakliginda
 		"zug": _alan_ekle([], 0.0, 1.35, 0.55, "", [], {"desen": "zug", "tek": true}); var f: Dictionary = alan[-1]; _alan_ekle([], -(f.uy + f.sure + 0.05), 1.15, 0.35, "", [], {"desen": "sen", "tek": true})      # zugzwang: once kimildama, sonra kac
 		"yildiz": _alan_ekle([], 0.0, 1.15, 0.4, "q", [], {"desen": "yildiz"})      # vezir senin karende: yatay, dikey, iki capraz
 		"L":      # merdiven mati: dikeyler sirayla, bastan sona
@@ -424,13 +427,13 @@ func _at(ad: String) -> void:
 			fs = {"t": 0.0, "l": l, "sr": sr, "i": 0, "say": 1.1, "alt": false, "sahte": false, "ara": 0.75}
 ## Yanan kare kumesi. t: gecikme (eksi), uy: uyari carpani, sure: yanma suresi; desen varsa kareler gorundugu an senin yerine gore secilir.
 func _alan_ekle(kar: Array, t: float, uy: float, sure: float, r: String, rp: Array, ek := {}) -> void:
-	var a := {"kar": kar, "t": t, "uy": uyari * uy * (1.35 if zn == 0 else 1.0), "sure": sure, "r": r, "rp": rp, "tek": false, "tp": false}; a.merge(ek, true)
+	var a := {"kar": kar, "t": t, "uy": maxf(0.75, uyari * uy * (1.35 if zn == 0 else 1.0)), "sure": sure, "r": r, "rp": rp, "tek": false, "tp": false}; a.merge(ek, true)
 	if a.has("sutun"): for y in 5: a.kar.append(Vector2i(a.sutun, y))
 	alan.append(a)
 func _desen(a: Dictionary) -> void:
 	var q := _kare(); var l := []
 	match a.desen:
-		"renk": for y in 5: for x in 8: if (x + y) % 2 == (q.x + q.y) % 2: l.append(Vector2i(x, y))
+		"renk": for y in 5: for x in 8: if (x + y) % 2 == (q.x + q.y) % 2 and absi(x - q.x) <= 2 and absi(y - q.y) <= 2: l.append(Vector2i(x, y))      # Miraz: tahtanin yarisi kizariyordu, yalniz cevren
 		"acmaz":
 			var y: int = [-1, 1].pick_random(); var b := q
 			while _ic(b - Vector2i(y, 1)): b -= Vector2i(y, 1)
@@ -439,7 +442,7 @@ func _desen(a: Dictionary) -> void:
 		"ziplat": for y in 5: for x in 8:
 			var dx := absi(x - q.x); var dy := absi(y - q.y)
 			if (dx <= 1 and dy <= 1) or (dx + dy == 2 and dx != 1) or (dx == 2 and dy == 2): l.append(Vector2i(x, y))
-		"zug": for y in 5: for x in 8: if Vector2i(x, y) != q: l.append(Vector2i(x, y))
+		"zug": for y in 5: for x in 8: if Vector2i(x, y) != q and absi(x - q.x) <= 1 and absi(y - q.y) <= 1: l.append(Vector2i(x, y))      # once etrafin, sonra senin karen
 		"sen": l = [q]
 		"yildiz":
 			for y in 5: for x in 8: if x == q.x or y == q.y or absi(x - q.x) == absi(y - q.y): l.append(Vector2i(x, y))
@@ -565,6 +568,7 @@ func _yer(k: Dictionary) -> Vector2:
 
 func _process(d: float) -> void:
 	var y := 1.0 - exp(-d * 9.0); z += d
+	odak = move_toward(odak, 1.0 if yavas < 0.9 and kim == "arkadas" else 0.0, d * 2.5); _bulan_isle()
 	zz += d * ((0.0 if donuk else (2.0 if yarida else 1.0)) + delir * delir * 16.0); can_y = lerpf(can_y, can, y); tp_y = lerpf(tp_y, tp, y); d_can_y = lerpf(d_can_y, d_can, y); dokunulmaz = maxf(0.0, dokunulmaz - d)
 	menu_g = move_toward(menu_g, 1.0 if durum != "" else 0.0, d * 5.0)
 	atil = move_toward(atil, 0.0, d * 3.5); d_kac = move_toward(d_kac, 0.0, d * 3.0); d_flas = move_toward(d_flas, 0.0, d * 4.0); b_flas = move_toward(b_flas, 0.0, d * 2.5)
@@ -642,9 +646,10 @@ func _draw() -> void:
 	var ak := lerpf(1.0, 0.5, clampf(k_ol, 0, 1)) * (1.0 - delir * 0.5); _zemin(ak)
 	# rakip ve sen (bir piksel = 1.8; Magnus 2.4: karsinda buyuk durur)
 	var ds := boss.get_size() * 1.8      # butun koc portreleri ayni kesim (Flow sahnesinden)
-	var dm := Vector2(roundf((boss_x - (46.0 if K.ad == "MAGNUS" else 0.0) - atil * 12.0 + d_kac * 16.0) / 1.8) * 1.8, 204.0 - ds.y) + Vector2(sal.x * float(d_flas > 0.0 or d_kac > 0.0), 0); var dr := Color.WHITE * lerpf(0.75, 1.0, ak); dr.a = 1.0
+	var dm := Vector2(sin(z * 2.6) * 16.0 * odak, 0) + Vector2(roundf((boss_x - (46.0 if K.ad == "MAGNUS" else 0.0) - atil * 12.0 + d_kac * 16.0) / 1.8) * 1.8, 204.0 - ds.y) + Vector2(sal.x * float(d_flas > 0.0 or d_kac > 0.0), 0); var dr := Color.WHITE * lerpf(0.75, 1.0, ak); dr.a = 1.0
 	if boss_a < 1.0: dr.a = floorf(boss_a * 5.0) / 5.0
 	if not deli: draw_texture_rect(boss, Rect2(dm, ds), false, dr)
+	yuz_r = Rect2(dm, ds)
 	if d_flas > 0.0: draw_texture_rect(boss, Rect2(dm, ds), false, Color(1, 0.25, 0.2, d_flas))
 	var bs := ben.get_size() * (1.8 if ben.get_width() < 100 else 0.62); var bm := Vector2(96 + sal.x * float(dokunulmaz > 0.0), 204.0 - bs.y)
 	var bk := lerpf(1.0, 0.5, clampf(k_ol, 0, 1)); draw_texture_rect(ben, Rect2(bm, bs), false, Color(bk, bk, bk)); if b_flas > 0.0: draw_texture_rect(ben, Rect2(bm, bs), false, Color(1, 0.25, 0.2, b_flas) if dokunulmaz > 0.0 else Color(1.6, 1.6, 1.6, b_flas))
@@ -661,7 +666,7 @@ func _draw() -> void:
 		draw_rect(Rect2(56, 24, 22, 168), Color8(101, 96, 99), false, 1.8)
 	# kutu
 	if k_ol > 0.02:
-		draw_set_transform(ORTA + sal, k_aci, Vector2(k_ol, k_ol)); var o := -BOY / 2
+		draw_set_transform(ORTA + sal + Vector2(sin(z * 13.0), cos(z * 10.0)) * 2.5 * odak, k_aci, Vector2(k_ol, k_ol)); var o := -BOY / 2
 		draw_rect(Rect2(o, BOY), Color.BLACK)
 		for j in 5: for i in 8: if (i + j) % 2 == 0: draw_rect(Rect2(o + Vector2(i, j) * KARE, Vector2(KARE, KARE)), Color8(24, 24, 24))
 		for k in tas:
@@ -675,7 +680,9 @@ func _draw() -> void:
 				_uyar(o, q, 0.0 if y.git else _bek(y) - y.t)
 		for a in alan:
 			if a.t < 0.0: continue
-			for q in a.kar: _uyar(o, q, maxf(0.0, a.uy - a.t))
+			for q in a.kar:
+				if a.t >= a.uy: draw_rect(Rect2(o + Vector2(q) * KARE, Vector2(KARE, KARE)), Color(0.80, 0.10, 0.08, 0.6))      # yanan alan: altindaki tahta seçilsin
+				else: _uyar(o, q, a.uy - a.t)
 		if not piyon.is_empty():
 			var kl: float = piyon.sure - piyon.t; var pm := o + _mer(piyon.k)
 			draw_rect(Rect2(pm - Vector2(11, 11), Vector2(22, 22)), SARI if kl > 0.9 or int(kl * 12.0) % 2 == 0 else Color(1, 0.16, 0.12), false, 1.8); draw_texture_rect(sv.ui.kucuk.p, Rect2(pm - Vector2(9, 9), Vector2(18, 18)), false, BEYAZ)
@@ -770,3 +777,14 @@ func _zemin(ak: float) -> void:      # ilk VS David'deki gibi: yatik satranc tah
 func _tas(ad: String, m: Vector2, a: float, o := 1.8) -> void:
 	if a <= 0.0: return
 	var t: Texture2D = tasx[ad + "17"]; var b := t.get_size() * o; draw_texture_rect(t, Rect2((m - b / 2).snapped(Vector2(0.6, 0.6)), b), false, Color(1, 1, 1, a))
+
+## Concentrate: kutunun ve yuzun ustune ekrani bulandiran iki dikdortgen (golge/odak.gdshader).
+func _bulan_isle() -> void:
+	if odak <= 0.0 and bulan.is_empty(): return
+	if bulan.is_empty():
+		var m := ShaderMaterial.new(); m.shader = load("res://golge/odak.gdshader")
+		for i in 2: var c := ColorRect.new(); c.material = m; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(c); bulan.append(c)
+	bulan[0].material.set_shader_parameter("g", odak); bulan[0].material.set_shader_parameter("t", z)
+	for c in bulan: c.visible = odak > 0.01
+	bulan[0].position = ORTA - BOY / 2 - Vector2(12, 12); bulan[0].size = BOY + Vector2(24, 24)
+	bulan[1].position = yuz_r.position - Vector2(12, 4); bulan[1].size = yuz_r.size + Vector2(24, 8)
