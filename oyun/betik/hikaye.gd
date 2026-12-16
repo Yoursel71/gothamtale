@@ -16,7 +16,7 @@ const IZGARA := ["ABCDEFG", "HIJKLMN", "OPQRSTU", "VWXYZ"]      # alt satirin so
 enum E { YOK, MENU, AD, SAHNE, KOC, DERS, MOD, SOR, TEL }
 const LOGO1 := [[0, 21], [23, 21], [46, 21], [69, 21], [92, 22], [116, 27]]      # baslik_1.png icindeki harfler (hikaye/baslik_yap.py)
 const ZOR_L := [["Easy", "More HP. Slower attacks."], ["Medium", "The way David teaches it."], ["Hard", "Less HP. Faster attacks. Levy gets worse too."]]
-const BOSS_L := [["Levy", "The main event. Stockfish is in there too."], ["Magnus", "Freestyle. Nothing is where it should be."], ["Ruben", "Knights. And a hat."], ["Sloane", "Bishops. Don't hang your pawn."], ["David", "Rooks in straight lines."]]
+const BOSS_L := [["Levy", "The main event. Stockfish is in there too."], ["Magnus", "Freestyle. Nothing is where it should be."], ["Ruben", "Knights. And a hat."], ["Sloane", "Bishops. Don't hang your pawn."], ["David", "Rooks in straight lines."], ["Friend", "The one who beat you in four moves."]]
 const KAYIT := "user://hikaye.cfg"
 const KILIT := ["", "Locked. David teaches the first lesson.", "Locked. David teaches the first lesson.", "Locked. Finish all three lessons first."]
 static var isim := ""; static var bitti := []; static var zorluk := 1; static var skor := {}; static var dost_ad := ""      # dost_ad: seni 4 hamlede yenen arkadas, adini sen koyarsin      # bitti: yenilen rakipler, sirayla. Kayitta durur
@@ -38,7 +38,7 @@ var ad_soru := "What is your name?"; var upg := 0.0; var rovans := false      # 
 signal onay
 
 func _ready() -> void:
-	for b in BOSS_L: yuzler.append(load("res://gorsel/hikaye/%s_yuz.png" % b[0].to_lower()))      # bellekte kalmali: cizimde yuklenen resim hemen silinir
+	for i in BOSS_L.size(): yuzler.append(load("res://gorsel/hikaye/%s_yuz.png" % _boss(i)))      # bellekte kalmali: cizimde yuklenen resim hemen silinir
 	z_index = 12; gm.shader = load("res://golge/hikaye.gdshader")
 	resim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; resim.stretch_mode = TextureRect.STRETCH_SCALE; resim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	resim.size = Vector2(576, 324); resim.material = gm; resim.show_behind_parent = true; resim.visible = false; resim.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(resim)
@@ -132,6 +132,7 @@ func _dovus(ad: String, hik_mi: bool, anlat := true) -> void:
 	await ders.oyna()
 	sv.ses.kis(0.5); ders.queue_free(); ders = null; metin = ""; await _sn(0.4)
 ## Serbest oyun: rakip secilir. true: Levy, yani eski oyunun tamami.
+func _boss(i: int) -> String: return "arkadas" if BOSS_L[i][0] == "Friend" else BOSS_L[i][0].to_lower()      # Friend: rovanstaki arkadas
 func serbest() -> bool:
 	var i := 0
 	while true:
@@ -142,7 +143,7 @@ func serbest() -> bool:
 		if z < 0: continue
 		zorluk = z; isim = "YOU"
 		while true:
-			await _dovus(BOSS_L[i][0].to_lower(), false); sv.ses.calgi("hikaye", -9.0)
+			await _dovus(_boss(i), false); sv.ses.calgi("hikaye", -9.0)
 			var k: int = await _sor("Good game.", [["Play again", "Same opponent."], ["Other opponent", "Back to the list."], ["Title screen", "Back to the title."]], 0)
 			if k == 2: return false
 			if k == 1: break

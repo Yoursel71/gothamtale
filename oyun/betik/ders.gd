@@ -113,7 +113,7 @@ signal secildi(ad)
 func kur(ad: String, zor: int) -> void:
 	kim = ad; K = KIM[ad]; zn = zor; Z = ZORLUK[zor].duplicate(); Z.vur += {"sloane": 1, "ruben": 1, "magnus": 3, "arkadas": 2 if zor < 2 else 0}.get(ad, 0)      # CHECK'teki ATK 8/9/9/14
 	if ad == "arkadas": Z.can = maxi(Z.can, 40)      # rovansta olunce koc gibi affetmez, iki hakkin var: zorda da 4 darbe kaldirsin/10
-	if ad == "arkadas": K = _adla(KIM[ad].duplicate(true), hik.dost_ad.capitalize())      # adini oyuncu koyar
+	if ad == "arkadas": K = _adla(KIM[ad].duplicate(true), hik.dost_ad.capitalize() if hik.dost_ad != "" else "Friend")      # adini oyuncu koyar
 	can = Z.can; can_y = can; d_can = K.can; d_can_y = d_can; uyari = UYARI0 * Z.uy; tempo = Z.tempo      # tempo: taslarin kendi hizi da zorlukla artar
 	boss = load("res://gorsel/hikaye/%s_yuz.png" % ad); boss_x = K.x
 	for t in "pnbrqk": for b in [17, 36, 64]: tasx[t + str(b)] = load("res://gorsel/hikaye/tas_%s%d.png" % [t, b])
