@@ -2,8 +2,8 @@ extends Node2D
 ## Savasin ana akisi: giris, 8 tur, yorulma, Fischer, Rook Sacrifice, 1-0.
 ## Her tur: [saldiri, zorluk, kisa mi] listesi; liste kutu kapanmadan arka arkaya oynanir.
 ## Zorluk: 0 Hard, 1 True Levy, 2 Baby, 3 Impossible (acilista secilir; ekrandaki sira SEC_SIRA)
-const ZOR_AD := ["Hard", "True Levy", "Baby", "Impossible", "VS Stockfish (beta)"]
-const SEC_SIRA := [2, 0, 3, 1, 4]; const SEC_X := [52.0, 150.0, 250.0, 424.0, 184.0]      # 5.: Stockfish, alt satirda
+const ZOR_AD := ["Hard", "True Levy", "Baby", "Impossible", "VS Stockfish (beta)", "Story mode"]      # 5: dovus degil, hikayeyi acar (sitede ilk ekran)
+const SEC_SIRA := [2, 0, 3, 1, 4, 5]; const SEC_X := [52.0, 150.0, 250.0, 424.0, 184.0, 390.0]      # 5.: Stockfish, alt satirda; 6.: Story mode, yalniz sitede, Stockfish'in saginda
 const BEBEK_SOZ := ["* Baby mode?", "* Aww. Did the pawns scare you?", "* Fine. I will move the pieces\n  veeery slowly.", "* Coward."]
 const BEBEK_ACILIS := {1: "* Levy has arrived.\n* He brought a juice box.", 2: "* These are called horsies.", 3: "* Big lady pieces. Do not cry.", 4: "* It is almost your nap time.", 5: "* Baby pawns, for a baby.", 6: "* Do not put the rooks in your mouth.", 7: "* Levy is playing with one hand.", 8: "* Two rooks. One baby."}
 const AYAR := [
@@ -110,6 +110,7 @@ enum D { GIRIS, MENU, LISTE, OKU, BEKLE, SALDIRI, SON, KONUS, SEC, HIKAYE }
 static var tekrar := false     # yeniden denemede giris atlanir
 static var ara := {}           # ARA_TUR'a ulasinca: kalan esyalar
 static var baslik := true      # ilk acilista Story Mode / Free Play sorulur
+static var levy_ilk := OS.has_feature("web")      # sitede ilk ekran Levy'nin zorluk secimi; Story mode secilirse baslik ekrani gelir
 static var hikayede := false   # Levy'ye hikayeden gelindi: zorluk secilemez, sonunda kapanis sahnesi var
 static var sor := false        # "Difficulty": yeniden denemeden once zorluk sorulur
 static var gpt := false        # Miraz: serbest oyunda zorluk seciminde Konami kodu; ChatGPT a1'den kale yagdirir
@@ -194,8 +195,15 @@ func _ready() -> void:
 	if tekrar and sor: sor = false; await _zorluk_sec(); _basla()
 	elif tekrar: _basla()
 	else: 
-		if baslik and await _hikaye(): return
-		await _zorluk_sec()
+		if levy_ilk:
+			await _zorluk_sec(true)
+			if zor == 5:
+				zor = 0
+				if await _hikaye(): return
+				await _zorluk_sec()
+		else:
+			if baslik and await _hikaye(): return
+			await _zorluk_sec()
 		if zor == 1: _basla()      # True Levy: hikaye yok
 		else: _giris()
 
@@ -276,25 +284,31 @@ func _process(d: float) -> void:
 # ---------------------------------------------------------------- zorluk secimi
 ## Gezinirken sah kayar, renkler yumusak gecer, secenegin yuzu belirir. Secince digerleri harf harf dokulur,
 ## secilen ortaya gelir; sonra Levy laf atar (Hard, Baby) ya da yuz ekrana dalar ve kararir.
-const SEC_RENK := [Color8(255, 232, 70), Color8(255, 60, 40), Color8(255, 165, 200), Color8(255, 130, 30), Color8(92, 235, 189)]
-const SEC_AC := ["Hard, but you can win this.", "Skips the story. You will probably lose.", "For people who just learned the rules.", "Like Hard, but two attacks per turn.", "Just you and the engine. Still being tested."]
+const SEC_RENK := [Color8(255, 232, 70), Color8(255, 60, 40), Color8(255, 165, 200), Color8(255, 130, 30), Color8(92, 235, 189), Color8(140, 190, 255)]
+const SEC_AC := ["Hard, but you can win this.", "Skips the story. You will probably lose.", "For people who just learned the rules.", "Like Hard, but two attacks per turn.", "Just you and the engine. Still being tested.", "The full game. Coaches first, Levy at the end."]
 const SEC_SORU := "How do you want to lose?"
 const SEC_DAL := 0.45; const SEC_DAL_SUR := 0.62      # dalis: secimden kac sn sonra, ne kadar surer
 var sec_balik: Sprite2D; var sec_f := 0.0      # baligin gorunurlugu
-var sec_p := [0.0, 0.0, 0.0, 0.0, 0.0]; var sec_k := Vector2.ZERO; var sec_y := 120.0
+var sec_p := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; var sec_hik := false; var sec_k := Vector2.ZERO; var sec_y := 120.0
 var sec_on := -1.0; var sec_cik := 0.0; var sec_ac := 0.0; var sec_son := 0; var sec_harf := []
-func _sec_yer(i: int) -> Vector2: return Vector2(SEC_X[SEC_SIRA.find(i)], 270.0 if i == 4 else 228.0)
+func _sec_yer(i: int) -> Vector2: return Vector2(70.0 if sec_hik and i == 4 else SEC_X[SEC_SIRA.find(i)], 270.0 if i >= 4 else 228.0)
+func _sec_liste() -> Array: return SEC_SIRA if sec_hik else SEC_SIRA.slice(0, 5)
 func _sec_yuz(gorsel: String, golge: String) -> Sprite2D:
 	var y := Sprite2D.new(); y.texture = load(gorsel); y.z_index = 11; y.modulate.a = 0.0; y.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var g := ShaderMaterial.new(); g.shader = load(golge); y.material = g; add_child(y); return y
-func _zorluk_sec() -> void:
+func _zorluk_sec(hik_var := false) -> void:
+	sec_hik = hik_var
 	sec_yuz = _sec_yuz("res://gorsel/levy.png", "res://golge/levy.gdshader"); sec_balik = _sec_yuz("res://gorsel/stockfish.png", "res://golge/balik.gdshader")
-	perde = 1.0; zor = 0; sec_t = 0.0; sec_on = -1.0; sec_k = _sec_yer(0) - Vector2(17.5, 6.5); sec_p = [1.0, 0.0, 0.0, 0.0, 0.0]; sec_harf = []; durum = D.SEC; ses.sakin_baslat()
+	perde = 1.0; zor = 0; sec_t = 0.0; sec_on = -1.0; sec_k = _sec_yer(0) - Vector2(17.5, 6.5); sec_p = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]; sec_harf = []; durum = D.SEC; ses.sakin_baslat()
 	await onay
 	ses.cal("kutu_kapa", 0.8); sars = 0.3
 	_sec_dok(SEC_SORU, Vector2(288 - Ciz.en(SEC_SORU, 24) / 2, sec_y), 24, Color8(214, 202, 202)); _sec_dok(SEC_AC[zor], Vector2(288 - Ciz.en(SEC_AC[zor], 17) / 2, 304), 17, Color(0.62, 0.57, 0.57))
-	for i in SEC_SIRA: if i != zor: _sec_dok(ZOR_AD[i], _sec_yer(i), 30, Color8(150, 138, 138))
+	for i in _sec_liste(): if i != zor: _sec_dok(ZOR_AD[i], _sec_yer(i), 30, Color8(150, 138, 138))
 	await get_tree().create_timer(SEC_DAL).timeout
+	if zor == 5:      # Story mode: Levy karanliga gomulur, baslik ekrani gelir
+		var w := create_tween(); w.tween_property(self, "sec_cik", 1.0, 0.45); await w.finished
+		durum = D.BEKLE; sec_yuz.queue_free(); sec_yuz = null; sec_balik.queue_free(); sec_balik = null; sec_harf = []; sec_hik = false; sec_cik = 0.0; ses.sustur()
+		await get_tree().create_timer(0.3).timeout; return
 	if zor in [1, 3, 4]:      # yuz ekrana dalar
 		ses.cal("motor_ac" if zor == 4 else "yorulma"); sars = 0.6
 		await get_tree().create_timer(SEC_DAL_SUR).timeout
@@ -311,7 +325,7 @@ func _zorluk_sec() -> void:
 			korkak = 0.0; get_tree().create_timer(0.45).timeout.connect(func(): ses.cal("levy_korkak")); sars = 0.35
 			await get_tree().create_timer(2.1).timeout
 		var t := create_tween(); t.tween_property(self, "sec_cik", 1.0, 0.45); await t.finished      # Levy karanliga gomulur
-	durum = D.BEKLE; sec_yuz.queue_free(); sec_yuz = null; sec_balik.queue_free(); sec_balik = null; sec_harf = []
+	durum = D.BEKLE; sec_yuz.queue_free(); sec_yuz = null; sec_balik.queue_free(); sec_balik = null; sec_harf = []; sec_hik = false
 	await get_tree().create_timer(0.4).timeout
 func _sec_orta() -> Vector2: return Vector2(288.0 - Ciz.en(ZOR_AD[zor], 38) / 2 + 12.0, 222.0 if zor in [1, 4] else 190.0)
 ## Yaziyi harflerine ayirip doker.
@@ -323,7 +337,7 @@ func _sec_isle(d: float) -> void:
 	if sec_on >= 0.0: sec_on += d
 	if zor != sec_son: sec_son = zor; sec_ac = 0.0
 	sec_ac += d * 75.0
-	for i in 5: sec_p[i] = lerpf(sec_p[i], 1.0 if zor == i else 0.0, 1.0 - exp(-d * 13.0))
+	for i in sec_p.size(): sec_p[i] = lerpf(sec_p[i], 1.0 if zor == i else 0.0, 1.0 - exp(-d * 13.0))
 	sec_k = sec_k.lerp(_sec_yer(zor) - Vector2(17.5, 6.5), 1.0 - exp(-d * 15.0))
 	sec_y = lerpf(sec_y, 176.0 if zor in [1, 4] else 120.0, 1.0 - exp(-d * 11.0))
 	for l in sec_harf:
@@ -358,8 +372,9 @@ func _sec_ciz() -> void:
 			Ciz.yazi(ust, Vector2(x, y), l.substr(0, maxi(0, kalan)), boy, Color(Color8(225, 212, 212), 1.0 - sec_cik), 2.0, 1.5); kalan -= l.length(); y += 30.0
 	if sec_on >= 0.0: return
 	Ciz.yazi(ust, Vector2(288 - Ciz.en(SEC_SORU, 24) / 2, sec_y), SEC_SORU, 24, Color(Color8(214, 202, 202), clampf(sec_t * 2.5, 0, 1)), 4.0)
-	for j in SEC_SIRA.size():      # sirayla belirirler
-		var i: int = SEC_SIRA[j]; var a := clampf(sec_t * 3.5 - 0.5 - j * 0.25, 0, 1); var s: float = sec_p[i]
+	var sl := _sec_liste()
+	for j in sl.size():      # sirayla belirirler
+		var i: int = sl[j]; var a := clampf(sec_t * 3.5 - 0.5 - j * 0.25, 0, 1); var s: float = sec_p[i]
 		Ciz.yazi(ust, _sec_yer(i) + Vector2(0, (1.0 - ease(a, 0.4)) * 12.0 - s * 2.0), ZOR_AD[i], 30.0 + s * 2.0, Color(Color8(150, 138, 138).lerp(SEC_RENK[i], s), a), i * 9.0, 1.0 + (1.2 * s if i == 1 else 0.0))
 	var f := _sec_yer(zor) - Vector2(17.5, 6.5) - sec_k; var u := minf(f.length(), 70.0)
 	_sec_sah(sec_k - Vector2(0, u * 0.22), clampf(f.x * 0.006, -0.5, 0.5), 1.0 + u * 0.003, clampf(sec_t * 3.5 - 0.8, 0, 1))      # kucuk bir yay cizerek kayar
@@ -520,7 +535,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				if ok: sec_atla = true
 				return
 			if sec_t < 0.4 or sec_on >= 0.0: return
-			var yeni: int = (4 if yon.y > 0 else (0 if yon.y < 0 and zor == 4 else SEC_SIRA[clampi(SEC_SIRA.find(zor) + yon.x, 0, 4)]))
+			var sl := _sec_liste()
+			var yeni: int = (4 if yon.y > 0 and zor < 4 else (0 if yon.y < 0 and zor >= 4 else (zor if yon.y != 0 else sl[clampi(sl.find(zor) + yon.x, 0, sl.size() - 1)])))
 			if yeni != zor: zor = yeni; ses.cal("sec")
 			elif ok: sec_on = 0.0; onay.emit()
 		D.GIRIS, D.KONUS:
@@ -590,7 +606,7 @@ func dokun(p: Vector2) -> void:
 				if i != ui.liste_sec: ui.liste_sec = i; ses.cal("sec"); return      # ilk dokunus secer (aciklama gorunur), ikinci onaylar
 		D.SEC:
 			if korkak < 0.0 and (p.y < 190 or p.y > 290 or sec_on >= 0.0): return
-			var i: int = SEC_SIRA[4 if p.y > 250 else (0 if p.x < 122 else (1 if p.x < 222 else (2 if p.x < 396 else 3)))]
+			var i: int = (5 if sec_hik and p.x > 340 else 4) if p.y > 250 else SEC_SIRA[0 if p.x < 122 else (1 if p.x < 222 else (2 if p.x < 396 else 3))]
 			if i != zor and korkak < 0.0: zor = i; ses.cal("sec"); return      # ilk dokunus secer, ikinci onaylar
 		D.SON:
 			if not son.get("sec", false): return

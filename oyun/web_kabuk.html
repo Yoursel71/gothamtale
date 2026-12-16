@@ -90,25 +90,6 @@ body {
 	z-index: 1;
 }
 
-/* giris: Levy mi hikaye mi (Chess 2) */
-@font-face { font-family: 'VT'; src: url('VT323.ttf'); }
-#giris {
-	position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
-	background: #000; font-family: 'VT', monospace; color: #fff;
-}
-#giris img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
-#soru { padding: 0.5rem 1rem 1.6rem; text-align: center; }
-#soru p { font-size: 32px; margin: 0 0 0.8rem; }
-#soru button {
-	display: block; margin: 0.5rem auto; min-width: 14rem; max-width: 92vw; padding: 0.15rem 1.2rem;
-	font: inherit; font-size: 26px; color: #fff; background: #000; border: 3px solid #fff; cursor: pointer;
-}
-#soru button:hover, #soru button:focus { color: #ffe846; border-color: #ffe846; outline: none; }
-@media (min-aspect-ratio: 3/2) {      /* genis ekran: resim solda, soru sagda */
-	#giris { flex-direction: row; justify-content: center; }
-	#giris img { flex: none; height: 100%; width: auto; }
-	#soru { padding: 1rem 4vw; }
-}
 		</style>
 $GODOT_HEAD_INCLUDE
 	</head>
@@ -120,15 +101,6 @@ $GODOT_HEAD_INCLUDE
 		<noscript>
 			Your browser does not support JavaScript.
 		</noscript>
-
-		<div id="giris">
-			<img src="kapak.jpg" alt="">
-			<div id="soru">
-				<p>Are you here only to fight Levy?</p>
-				<button id="evet" autofocus>Yes</button>
-				<button id="hayir">No, I wanna try the story mode too</button>
-			</div>
-		</div>
 
 		<div id="status">
 			<img id="status-splash" class="$GODOT_SPLASH_CLASSES" src="$GODOT_SPLASH" alt="">
@@ -225,18 +197,9 @@ const engine = new Engine(GODOT_CONFIG);
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
 	} else {
-		// Once sorulur, hicbir sey yuklenmez. Yes: yalniz Levy dovusu (eski, kucuk paket). No: hikayeli tam oyun.
-		const giris = document.getElementById('giris');
-		const tuslar = [document.getElementById('evet'), document.getElementById('hayir')];
-		const ESKI = (location.pathname.includes('/dev/') ? '../' : '') + 'old/index.pck';
-		const basla = (pck, boy) => {
-			giris.remove();
-			const sizes = Object.assign({}, GODOT_CONFIG['fileSizes']);
-			if (boy) { sizes[pck] = boy; }
-			setStatusMode('progress');
-			engine.startGame({
-			'mainPack': pck,
-			'fileSizes': sizes,
+		// Oyun dogrudan acilir: ilk ekran Levy'nin zorluk secimi, oradaki Story mode hikayeyi acar (savas.gd levy_ilk).
+		setStatusMode('progress');
+		engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
@@ -249,15 +212,6 @@ const engine = new Engine(GODOT_CONFIG);
 		}).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
-		};
-		tuslar[0].onclick = () => basla(ESKI, 6886568);
-		tuslar[1].onclick = () => basla('index.pck');
-		document.addEventListener('keydown', (e) => {      // oklar ve Z/Enter da calisir
-			if (!giris.isConnected) { return; }
-			const i = tuslar.indexOf(document.activeElement);
-			if (['ArrowUp', 'ArrowDown', 'w', 's'].includes(e.key)) { tuslar[i === 0 ? 1 : 0].focus(); e.preventDefault(); }
-			else if (['z', 'Z'].includes(e.key)) { (i >= 0 ? tuslar[i] : tuslar[0]).click(); }
-		});
 	}
 }());
 		</script>
